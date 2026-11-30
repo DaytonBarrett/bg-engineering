@@ -59,8 +59,8 @@ br = Motor(Ports.PORT4, GearSetting.RATIO_6_1, False)
 motors = [fl, fr, bl, br]
 
 imu = Inertial(Ports.PORT11)
-vert = Rotation(Ports.PORT5, False) #pls plug into port 17 or else change this number
-horiz = Rotation(Ports.PORT6, False) #same for this
+vert = Rotation(Ports.PORT17, True) #pls plug into port 17 or else change this number
+horiz = Rotation(Ports.PORT18, False) #same for this
 
 WHEEL_DIAMETER_IN  = 2.75      # 2.75 for the smaller omnis
 GEAR_RATIO         = 60/36   # motor turns per wheel turn
@@ -234,6 +234,42 @@ def strafe(distance, max_speed=60, timeout=5000):      # distance in inches (+ =
 
     stop_drive()                                       # Stop the robot when finished (or timed out)
 
+# ---------------- Move at an angle ----------------
+def move_at_angle(angle, distance, max_speed=60, timeout=5000):
+    # angle in degrees RELATIVE TO THE ROBOT'S CURRENT HEADING: 0 = forward, 90 = right, -90 = left, 180 = backward
+    # distance in inches along that line (negative = go the opposite way)
+    sx, sy, st = pose.x, pose.y, pose.theta            # Remember where we started and which way we faced
+    KP_DIST, KP_CROSS, KP_HEAD = 5.0, 8.0, 100.0       # Same gains as drive_straight
+    a = math.radians(angle)                            # Angle of travel relative to the robot, in radians
+    bearing = st + a                                   # Same line of travel, measured on the field
+    dir_x, dir_y = math.sin(bearing), math.cos(bearing)    # Unit vector pointing along the line, in field coordinates
+    start_time = brain.timer.time(MSEC)                # Note the time so we can give up if something goes wrong
+
+    while brain.timer.time(MSEC) - start_time < timeout:   # Keep going until done OR out of time
+        dx, dy = pose.x - sx, pose.y - sy              # How far we've moved on the field since starting
+        along = dx * dir_x + dy * dir_y                # Progress along the intended line
+        cross = dx * dir_y - dy * dir_x                # Drift off the line (+ = drifted to the right of the line)
+        dist_err = distance - along                    # How much farther we still need to go
+        head_err = st - pose.theta                     # How far we've rotated off the starting heading (radians)
+
+        if abs(dist_err) < 0.5:                        # Within half an inch of the target?
+            break                                      # Done - leave the loop
+
+        speed = clamp(KP_DIST * dist_err, max_speed)   # Speed along the line: big when far, small when close, capped
+        corr  = -KP_CROSS * cross                      # Push back toward the line (sideways to the direction of travel)
+
+        fwd    = speed * math.cos(a) - corr * math.sin(a)   # Split the line's speed and the correction into the robot's
+        strafe = speed * math.sin(a) + corr * math.cos(a)   # forward and sideways directions
+        turn   = KP_HEAD * head_err                    # Rotated left -> turn right (and vice versa)
+
+        peak = max(100.0, abs(fwd + strafe + turn), abs(fwd - strafe - turn),
+                   abs(fwd - strafe + turn), abs(fwd + strafe - turn))   # Diagonals can ask for >100% on a wheel
+        scale = 100.0 / peak                           # If so, shrink everything together so the angle stays true
+        set_drive(fwd * scale, strafe * scale, turn * scale)
+        wait(10, MSEC)                                 # Check again in 10 ms
+
+    stop_drive()                                       # Stop the robot when finished
+
 
 def angle_error(target, current):
     """Shortest signed error in degrees, range -180 to 180. Positive = need to turn right."""
@@ -301,8 +337,9 @@ def Claw(state, delay=250):
 def autonomous():
      for m in motors:
         m.set_stopping(HOLD)
-        imu.set_heading(0, DEGREES)
-      Claw(Close, 50)
+        
+     imu.set_heading(0, DEGREES)
+     Claw(Close, 50)
      trigger_piston() #turns toggle twice
      wait(500, MSEC)
      trigger_piston()
@@ -326,6 +363,7 @@ def autonomous():
      Claw(Open, 250)
      strafe(-3)
      Cascade(Down, 8.9)
+     
  
 def driver_control():
     for m in motors:
