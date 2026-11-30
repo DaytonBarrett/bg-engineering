@@ -302,11 +302,30 @@ def autonomous():
      for m in motors:
         m.set_stopping(HOLD)
         imu.set_heading(0, DEGREES)
-     drive_straight(12)
-     strafe(12)
-
-
-
+      Claw(Close, 50)
+     trigger_piston() #turns toggle twice
+     wait(500, MSEC)
+     trigger_piston()
+     wait(100, MSEC)
+     drive_straight(15.5)
+     Cascade(Up, 3.9)
+     turn_to(200)
+     strafe(29)
+     wait(100,MSEC)
+     Claw(Open, 250)
+     strafe(-6)
+     drive_straight(-24)
+     strafe(8)
+     Claw(Close, 250)
+     Cascade(Up, 6)
+     turn_to(320)
+     drive_straight(2)
+     strafe(16)
+     drive_straight(9)
+     strafe(16)
+     Claw(Open, 250)
+     strafe(-3)
+     Cascade(Down, 8.9)
  
 def driver_control():
     for m in motors:
