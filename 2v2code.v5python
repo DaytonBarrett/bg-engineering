@@ -1,5 +1,5 @@
 #region VEXcode Generated Robot Configuration
-from vex import
+from vex import *
 import math
 
 # Brain should be defined by default
@@ -311,7 +311,7 @@ def driver_control():
         m.set_stopping(COAST)
     while True:
         drive(-stick(controller.axis4), stick(controller.axis3),
-              stick(controller.axis1) * TURN_SENSITIVITY, SPEED=85)
+              stick(controller.axis1) * TURN_SENSITIVITY)
 
         if controller.buttonR2.pressing():
             lift_holding = True  #holds when you let go 
