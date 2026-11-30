@@ -270,7 +270,7 @@ pass
 controller.buttonDown.pressed(claw_close)
 
 def claw_open():
-    claw.set(TRUE)
+    claw.set(True)
 pass
 controller.buttonUp.pressed(claw_open)
 
