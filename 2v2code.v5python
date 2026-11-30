@@ -80,7 +80,7 @@ def drive(forward, strafe, turn):
         if abs(target) > abs(last):                         # only ramp speed-ups
             target = last + max(-SLEW, min(SLEW, target - last))
         volts[i] = target
-        motors[i].spin(FORWARD, target, VoltageUnits.VOLT)
+        motors[i].spin(FORWARD, target, VoltageUnits.VOLT, )
 
 
 def move_wheels(wheel_inches, speed):
@@ -233,7 +233,7 @@ def cascade_height():  # where the cascade height is at right now not talking ce
 
 def lift_1_pinheight():
     global lift_holding
-    if cascade_height < 4 inches #if less than one scoring height for pin in goal raise to above goal
+    if cascade_height < 4: # if less than one scoring height for pin in goal raise to above goal
         cascade.spin_to_position(cascade_motorturn(4), DEGREES, 100, PERCENT, wait = False)
     current = cascade_height()
     pinlevel = math.floor((current + HEIGHT_TOLERANCE) / PINHEIGHT) + 1
@@ -307,7 +307,7 @@ def driver_control():
         m.set_stopping(COAST)
     while True:
         drive(-stick(controller.axis4), stick(controller.axis3),
-              stick(controller.axis1) * TURN_SENSITIVITY)
+              stick(controller.axis1) * TURN_SENSITIVITY, SPEED=85)
 
         if controller.buttonR2.pressing():
             lift_holding = True  #holds when you let go 
