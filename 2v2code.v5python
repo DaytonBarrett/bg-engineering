@@ -238,10 +238,10 @@ def lift_1_pinheight():
     lift_holding = False
     if cascade_height() < 4 - HEIGHT_TOLERANCE: # if less than one scoring height for pin in goal raise to above goal
         return cascade.spin_to_position(cascade_motorturn(FIRST_LEVEL), DEGREES, 100, PERCENT, wait = False)
-    elif:cascade_height() < 6.5 - HEIGHT_TOLERANCE
+    elif cascade_height() < 6.5 - HEIGHT_TOLERANCE:
         return cascade.spin_to_position(cascade_motorturn(SECOND_LEVEL), DEGREES, 100, PERCENT, wait = False)
-        current = cascade_height()
     else:
+        current = cascade_height()
         pinlevel = math.floor((current + HEIGHT_TOLERANCE - FIRST_LEVEL) / PINHEIGHT) + 1
         targetheight = FIRST_LEVEL + pinlevel * PINHEIGHT
         if targetheight > MAXCASCADE_HEIGHT:
@@ -267,12 +267,12 @@ def Claw(state, delay=250):
 def claw_close():
     claw.set(True)
 pass
-controller.buttonL1.pressed(claw_close)
+controller.buttonDown.pressed(claw_close)
 
 def claw_open():
     claw.set(False)
 pass
-controller.buttonDown.pressed(claw_open)
+controller.buttonUp.pressed(claw_open)
 
 
 
@@ -316,10 +316,10 @@ def driver_control():
         drive(-stick(controller.axis4), stick(controller.axis3),
               stick(controller.axis1) * TURN_SENSITIVITY)
 
-        if controller.buttonR2.pressing():
+        if controller.buttonL2.pressing():
             lift_holding = True  #holds when you let go 
             cascade.spin(REVERSE, 85, PERCENT)
-        elif controller.buttonL2.pressing():
+        elif controller.buttonR2.pressing():
             lift_holding = True  #holds when you let go 
             cascade.spin(FORWARD, 85, PERCENT)
         elif lift_holding:

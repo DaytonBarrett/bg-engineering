@@ -270,12 +270,12 @@ def Claw(state, delay=250):
 def claw_close():
     claw.set(True)
 pass
-controller.buttonL1.pressed(claw_close)
+controller.buttonDown.pressed(claw_close)
 
 def claw_open():
     claw.set(False)
 pass
-controller.buttonDown.pressed(claw_open)
+controller.buttonUp.pressed(claw_open)
 
 
 
@@ -319,10 +319,10 @@ def driver_control():
         drive(-stick(controller.axis4), stick(controller.axis3),
               stick(controller.axis1) * TURN_SENSITIVITY)
 
-        if controller.buttonR2.pressing():
+        if controller.buttonL2.pressing():
             lift_holding = True  #holds when you let go 
             cascade.spin(REVERSE, 85, PERCENT)
-        elif controller.buttonL2.pressing():
+        elif controller.buttonR2.pressing():
             lift_holding = True  #holds when you let go 
             cascade.spin(FORWARD, 85, PERCENT)
         elif lift_holding:
