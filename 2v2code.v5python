@@ -223,6 +223,7 @@ def Cascade(direction, inches, speed=100):
 PINHEIGHT=6.5 #Height of a pin level, like each pin goes up one pin height score one pint
 lift_holding = True #When true the lift is held at its posisiton
 MAXCASCADE_HEIGHT = 30.0  #highest inches cascade can go up
+FIRST_LEVEL=4 #amount needed to raise above scoring object
 HEIGHT_TOLERANCE = 0.5 #how manyinches leeway a level has 
 
 def cascade_motorturn(inches): #converts the inches to an angle not talking radians 
@@ -233,15 +234,18 @@ def cascade_height():  # where the cascade height is at right now not talking ce
 
 def lift_1_pinheight():
     global lift_holding
-    if cascade_height < 4: # if less than one scoring height for pin in goal raise to above goal
-        cascade.spin_to_position(cascade_motorturn(4), DEGREES, 100, PERCENT, wait = False)
-    current = cascade_height()
-    pinlevel = math.floor((current + HEIGHT_TOLERANCE) / PINHEIGHT) + 1
-    targetheight = pinlevel * PINHEIGHT
-    if targetheight > MAXCASCADE_HEIGHT:
-        return #do nothing (leave this function line) its already max height
     lift_holding = False
-    cascade.spin_to_position(cascade_motorturn(targetheight), DEGREES, 100, PERCENT, wait = False)
+    if cascade_height() < 4: # if less than one scoring height for pin in goal raise to above goal
+        return cascade.spin_to_position(cascade_motorturn(FIRST_LEVEL), DEGREES, 100, PERCENT, wait = False)
+    else:
+        current = cascade_height()
+        pinlevel = math.floor((current + HEIGHT_TOLERANCE - FIRST_LEVEL) / PINHEIGHT) + 1
+        targetheight = FIRST_LEVEL + pinlevel * PINHEIGHT
+        if targetheight > MAXCASCADE_HEIGHT:
+        return #do nothing (leave this function line) its already max height
+        lift_holding = False
+        cascade.spin_to_position(cascade_motorturn(targetheight), DEGREES, 100, PERCENT, wait = False)
+    
 
 def lift_intake():
     global lift_holding
