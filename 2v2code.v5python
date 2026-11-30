@@ -265,12 +265,12 @@ def Claw(state, delay=250):
     wait(delay, MSEC)
 
 def claw_close():
-    claw.set(false)
+    claw.set(False)
 pass
 controller.buttonDown.pressed(claw_close)
 
 def claw_open():
-    claw.set(true)
+    claw.set(TRUE)
 pass
 controller.buttonUp.pressed(claw_open)
 
