@@ -4,6 +4,6 @@
 
 Code for Best Guess Engineering VEX Override game
 
-Greatest engineering team of all time
+This code is built for our custom X-Drive drivetrain paired with a ratchet claw cascade.
 
 Built by Dayton Barrett, Brett Alfaro, Charlie Krause, Julian Torres and Tyler Montague.
