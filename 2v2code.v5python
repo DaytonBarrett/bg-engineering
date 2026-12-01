@@ -131,7 +131,6 @@ def screenprintloop():
 
 Thread(screenprintloop) #starts running screenprintloop in background
 
-
 def drive(forward, strafe, turn):
     powers = [forward + strafe + turn, forward - strafe - turn,
               forward - strafe + turn, forward + strafe - turn]
@@ -161,11 +160,12 @@ def stop_drive():                                      # Stop all four drive mot
 def angle_diff(target_deg, current_deg):               # Shortest way to turn from current to target, in degrees
     return (target_deg - current_deg + 180) % 360 - 180   # Wraps the answer into -180..+180 (e.g. 350 vs 10 -> -20)
 
+KP_DIST, KP_CROSS, KP_HEAD = 5.0, 8.0, 100.0 # Correction strengths!
+POSITION_TOLERANCE = 0.25 # positional tolerance in inches
 
 # ---------------- Drive forward / backward ----------------
 def drive_straight(distance, max_speed=60, timeout=5000):  # distance in inches (negative = backward), timeout in ms
     sx, sy, st = pose.x, pose.y, pose.theta            # Remember where we started and which way we faced
-    KP_DIST, KP_CROSS, KP_HEAD = 5.0, 8.0, 100.0       # Correction strengths (tune these!)
     start_time = brain.timer.time(MSEC)                # Note the time so we can give up if something goes wrong
 
     while brain.timer.time(MSEC) - start_time < timeout:   # Keep going until done OR out of time
@@ -175,7 +175,7 @@ def drive_straight(distance, max_speed=60, timeout=5000):  # distance in inches 
         dist_err = distance - along                    # How much farther we still need to go
         head_err = st - pose.theta                     # How far we've rotated off the starting heading (radians)
 
-        if abs(dist_err) < 0.25:                        # Within half an inch of the target?
+        if abs(dist_err) < POSITION_TOLERANCE:                        # Within half an inch of the target?
             break                                      # Done - leave the loop
 
         fwd    = clamp(KP_DIST * dist_err, max_speed)  # Forward power: big when far, small when close, capped
@@ -188,7 +188,6 @@ def drive_straight(distance, max_speed=60, timeout=5000):  # distance in inches 
 
 def drive_slow(distance, max_speed=10, timeout=5000):  # distance in inches (negative = backward), timeout in ms
     sx, sy, st = pose.x, pose.y, pose.theta            # Remember where we started and which way we faced
-    KP_DIST, KP_CROSS, KP_HEAD = 5.0, 8.0, 100.0       # Correction strengths (tune these!)
     start_time = brain.timer.time(MSEC)                # Note the time so we can give up if something goes wrong
 
     while brain.timer.time(MSEC) - start_time < timeout:   # Keep going until done OR out of time
@@ -198,7 +197,7 @@ def drive_slow(distance, max_speed=10, timeout=5000):  # distance in inches (neg
         dist_err = distance - along                    # How much farther we still need to go
         head_err = st - pose.theta                     # How far we've rotated off the starting heading (radians)
 
-        if abs(dist_err) < 0.25:                        # Within half an inch of the target?
+        if abs(dist_err) < POSITION_TOLERANCE:                        # Within half an inch of the target?
             break                                      # Done - leave the loop
 
         fwd    = clamp(KP_DIST * dist_err, max_speed)  # Forward power: big when far, small when close, capped
@@ -213,7 +212,6 @@ def drive_slow(distance, max_speed=10, timeout=5000):  # distance in inches (neg
 # ---------------- Strafe left / right ----------------
 def strafe(distance, max_speed=60, timeout=5000):      # distance in inches (+ = RIGHT, - = LEFT), timeout in ms
     sx, sy, st = pose.x, pose.y, pose.theta            # Remember where we started and which way we faced
-    KP_DIST, KP_CROSS, KP_HEAD = 5.0, 8.0, 100.0       # Correction strengths (tune these! strafing may need more)
     start_time = brain.timer.time(MSEC)                # Note the time so we can give up if something goes wrong
 
     while brain.timer.time(MSEC) - start_time < timeout:   # Keep going until done OR out of time
@@ -223,7 +221,7 @@ def strafe(distance, max_speed=60, timeout=5000):      # distance in inches (+ =
         dist_err = distance - side                     # How much farther we still need to slide
         head_err = st - pose.theta                     # How far we've rotated off the starting heading (radians)
 
-        if abs(dist_err) < 0.5:                        # Within half an inch of the target?
+        if abs(dist_err) < POSITION_TOLERANCE:                        # Within half an inch of the target?
             break                                      # Done - leave the loop
 
         strafe = clamp(KP_DIST * dist_err, max_speed)  # Sideways power: big when far, small when close, capped
@@ -238,7 +236,6 @@ def strafe(distance, max_speed=60, timeout=5000):      # distance in inches (+ =
 
 def strafe_slow(distance, max_speed=10, timeout=5000):      # distance in inches (+ = RIGHT, - = LEFT), timeout in ms
     sx, sy, st = pose.x, pose.y, pose.theta            # Remember where we started and which way we faced
-    KP_DIST, KP_CROSS, KP_HEAD = 5.0, 8.0, 100.0       # Correction strengths (tune these! strafing may need more)
     start_time = brain.timer.time(MSEC)                # Note the time so we can give up if something goes wrong
 
     while brain.timer.time(MSEC) - start_time < timeout:   # Keep going until done OR out of time
@@ -248,7 +245,7 @@ def strafe_slow(distance, max_speed=10, timeout=5000):      # distance in inches
         dist_err = distance - side                     # How much farther we still need to slide
         head_err = st - pose.theta                     # How far we've rotated off the starting heading (radians)
 
-        if abs(dist_err) < 0.25:                        # Within half an inch of the target?
+        if abs(dist_err) < POSITION_TOLERANCE:                        # Within half an inch of the target?
             break                                      # Done - leave the loop
 
         strafe = clamp(KP_DIST * dist_err, max_speed)  # Sideways power: big when far, small when close, capped
@@ -264,7 +261,6 @@ def move_at_angle(angle, distance, max_speed=60, timeout=5000):
     # angle in degrees RELATIVE TO THE ROBOT'S CURRENT HEADING: 0 = forward, 90 = right, -90 = left, 180 = backward
     # distance in inches along that line (negative = go the opposite way)
     sx, sy, st = pose.x, pose.y, pose.theta            # Remember where we started and which way we faced
-    KP_DIST, KP_CROSS, KP_HEAD = 5.0, 8.0, 100.0       # Same gains as drive_straight
     a = math.radians(angle)                            # Angle of travel relative to the robot, in radians
     bearing = st + a                                   # Same line of travel, measured on the field
     dir_x, dir_y = math.sin(bearing), math.cos(bearing)    # Unit vector pointing along the line, in field coordinates
@@ -277,7 +273,7 @@ def move_at_angle(angle, distance, max_speed=60, timeout=5000):
         dist_err = distance - along                    # How much farther we still need to go
         head_err = st - pose.theta                     # How far we've rotated off the starting heading (radians)
 
-        if abs(dist_err) < 0.25:                        # Within half an inch of the target?
+        if abs(dist_err) < POSITION_TOLERANCE:                        # Within half an inch of the target?
             break                                      # Done - leave the loop
 
         speed = clamp(KP_DIST * dist_err, max_speed)   # Speed along the line: big when far, small when close, capped
