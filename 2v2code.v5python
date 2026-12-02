@@ -1,5 +1,6 @@
 #region VEXcode Generated Robot Configuration
 from vex import *
+import urandom
 import math
 
 # Brain should be defined by default
@@ -10,6 +11,17 @@ brain=Brain()
 
 # wait for rotation sensor to fully initialize
 wait(30, MSEC)
+
+
+# Make random actually random
+def initializeRandomSeed():
+    wait(100, MSEC)
+    random = brain.battery.voltage(MV) + brain.battery.current(CurrentUnits.AMP) * 100 + brain.timer.system_high_res()
+    urandom.seed(int(random))
+      
+# Set random seed 
+initializeRandomSeed()
+
 
 def play_vexcode_sound(sound_name):
     # Helper to make playing sounds from the V5 in VEXcode easier and
@@ -209,6 +221,12 @@ def strafe(distance, max_speed=60, timeout=5000):      # distance in inches (+ =
     target.y += distance * -math.sin(target.theta)
     drive_to_target(max_speed, timeout)
     
+# go to coordinates
+def go_to(x, y, max_speed=60, timeout=5000):
+    target.x = x
+    target.y = y
+    drive_to_target(max_speed, timeout)
+    
 def angle_error(target, current):
     """Shortest signed error in degrees, range -180 to 180. Positive = need to turn right."""
     return (target - current + 180) % 360 - 180
@@ -329,15 +347,6 @@ def autonomous():
     target.x = pose.x
     target.y = pose.y
     target.theta = 0
-    drive_straight(20)
-    turn_to(315)
-    drive_straight(18)
-    strafe(-30)
-    turn_to(0)
-    strafe(15)
-    strafe(18.941)
-    drive_straight(-11.515)
-    """
     Claw(Close, 50)
     trigger_piston() #turns toggle twice
     wait(500, MSEC)
@@ -363,7 +372,6 @@ def autonomous():
     Claw(Open, 250)
     strafe(-5)
     drive_straight(-30)
-"""
  
 def driver_control():
     global lift_holding
