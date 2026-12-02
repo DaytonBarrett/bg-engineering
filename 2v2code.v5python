@@ -57,8 +57,8 @@ GEAR_RATIO         = 60/36   # motor turns per wheel turn
 CENTER_TO_WHEEL_IN = 7.0       # robot center to wheel contact: measure this
 DEADBAND           = 0.05
 TURN_SENSITIVITY   = 0.85
-S_V = 0.0 #change both of these cuz this is basically our offset from the turning center, so measure this on the robot
-S_H = 0.0 
+S_V = -5.75 # vert wheel 5.75" left of center
+S_H = -6.75 #horiz wheel 6.75" front of center
 SLEW = 1.2       # max volts gained per 10 ms loop (~0.1 s to full power)
 TRACKING_WHEEL_DIAMETER_IN = 2.0   # diameter of the odom tracking wheels: measure this
 IN_PER_TURN = math.pi * TRACKING_WHEEL_DIAMETER_IN   # inches rolled per tracking wheel turn
@@ -71,6 +71,7 @@ class Pose: #stores position in this class so it can update and we know exactly 
         self.y = 0.0
         self.theta = 0.0
 pose = Pose()
+target = Pose() 
 
 #---- The Odomotetry Loop: this is where the magic happens ---- (and yes I am using 4 dashes in spite of tyler & brett)
 
@@ -160,149 +161,65 @@ def stop_drive():                                      # Stop all four drive mot
 def angle_diff(target_deg, current_deg):               # Shortest way to turn from current to target, in degrees
     return (target_deg - current_deg + 180) % 360 - 180   # Wraps the answer into -180..+180 (e.g. 350 vs 10 -> -20)
 
-KP_DIST, KP_CROSS, KP_HEAD = 5.0, 8.0, 100.0 # Correction strengths!
+KP_DIST, KP_HEAD = 5.0, 100.0 # Correction strengths!
 POSITION_TOLERANCE = 0.25 # positional tolerance in inches
 
 # ---------------- Drive forward / backward ----------------
+
+def drive_to_target(max_speed=60, timeout=5000):
+    start_time = brain.timer.time(MSEC)
+
+    while brain.timer.time(MSEC) - start_time < timeout:
+        #error
+        xx = target.x - pose.x
+        yy = target.y - pose.y
+
+        #robot error
+        forward_error = xx * math.sin(pose.theta) + yy * math.cos(pose.theta)
+        sideways_error = xx * math.cos(pose.theta) - yy * math.sin(pose.theta)
+        heading_error = math.radians(angle_error(math.degrees(target.theta), math.degrees(pose.theta)))
+
+        # ending function
+        if math.sqrt(xx ** 2 + yy ** 2) < POSITION_TOLERANCE:
+            break
+
+        # motor control for error
+        fwd = KP_DIST * forward_error
+        strafe = KP_DIST * sideways_error
+        turn = KP_HEAD * heading_error
+
+        if math.sqrt(fwd ** 2 + strafe ** 2) > max_speed:
+            scale_factor = max_speed / math.sqrt(fwd ** 2 + strafe ** 2)
+            fwd = fwd * scale_factor
+            strafe = strafe * scale_factor
+        
+        set_drive(fwd, strafe, turn)
+        wait(10, MSEC)
+
+    stop_drive()
+
 def drive_straight(distance, max_speed=60, timeout=5000):  # distance in inches (negative = backward), timeout in ms
-    sx, sy, st = pose.x, pose.y, pose.theta            # Remember where we started and which way we faced
-    start_time = brain.timer.time(MSEC)                # Note the time so we can give up if something goes wrong
-
-    while brain.timer.time(MSEC) - start_time < timeout:   # Keep going until done OR out of time
-        dx, dy = pose.x - sx, pose.y - sy              # How far we've moved on the field since starting
-        along = dx * math.sin(st) + dy * math.cos(st)  # Progress along the intended line (forward)
-        cross = dx * math.cos(st) - dy * math.sin(st)  # Drift sideways off the line (+ = drifted right)
-        dist_err = distance - along                    # How much farther we still need to go
-        head_err = st - pose.theta                     # How far we've rotated off the starting heading (radians)
-
-        if abs(dist_err) < POSITION_TOLERANCE:                        # Within half an inch of the target?
-            break                                      # Done - leave the loop
-
-        fwd    = clamp(KP_DIST * dist_err, max_speed)  # Forward power: big when far, small when close, capped
-        strafe = -KP_CROSS * cross                     # Drifted right -> strafe left (and vice versa)
-        turn   = KP_HEAD * head_err                    # Rotated left -> turn right (and vice versa)
-        set_drive(fwd, strafe, turn)                   # Send the blended power to the wheels
-        wait(10, MSEC)                                 # Check again in 10 ms
-
-    stop_drive()                                       # Stop the robot when finished (or timed out)
-
-def drive_slow(distance, max_speed=10, timeout=5000):  # distance in inches (negative = backward), timeout in ms
-    sx, sy, st = pose.x, pose.y, pose.theta            # Remember where we started and which way we faced
-    start_time = brain.timer.time(MSEC)                # Note the time so we can give up if something goes wrong
-
-    while brain.timer.time(MSEC) - start_time < timeout:   # Keep going until done OR out of time
-        dx, dy = pose.x - sx, pose.y - sy              # How far we've moved on the field since starting
-        along = dx * math.sin(st) + dy * math.cos(st)  # Progress along the intended line (forward)
-        cross = dx * math.cos(st) - dy * math.sin(st)  # Drift sideways off the line (+ = drifted right)
-        dist_err = distance - along                    # How much farther we still need to go
-        head_err = st - pose.theta                     # How far we've rotated off the starting heading (radians)
-
-        if abs(dist_err) < POSITION_TOLERANCE:                        # Within half an inch of the target?
-            break                                      # Done - leave the loop
-
-        fwd    = clamp(KP_DIST * dist_err, max_speed)  # Forward power: big when far, small when close, capped
-        strafe = -KP_CROSS * cross                     # Drifted right -> strafe left (and vice versa)
-        turn   = KP_HEAD * head_err                    # Rotated left -> turn right (and vice versa)
-        set_drive(fwd, strafe, turn)                   # Send the blended power to the wheels
-        wait(10, MSEC)                                 # Check again in 10 ms
-
-    stop_drive()                                       # Stop the robot when finished (or timed out)
-
+    target.x += distance * math.sin(target.theta)
+    target.y += distance * math.cos(target.theta)
+    drive_to_target(max_speed, timeout)
 
 # ---------------- Strafe left / right ----------------
 def strafe(distance, max_speed=60, timeout=5000):      # distance in inches (+ = RIGHT, - = LEFT), timeout in ms
-    sx, sy, st = pose.x, pose.y, pose.theta            # Remember where we started and which way we faced
-    start_time = brain.timer.time(MSEC)                # Note the time so we can give up if something goes wrong
-
-    while brain.timer.time(MSEC) - start_time < timeout:   # Keep going until done OR out of time
-        dx, dy = pose.x - sx, pose.y - sy              # How far we've moved on the field since starting
-        side  = dx * math.cos(st) - dy * math.sin(st)  # Progress sideways along the intended line (+ = right)
-        drift = dx * math.sin(st) + dy * math.cos(st)  # Drift forward/back off the line (+ = drifted forward)
-        dist_err = distance - side                     # How much farther we still need to slide
-        head_err = st - pose.theta                     # How far we've rotated off the starting heading (radians)
-
-        if abs(dist_err) < POSITION_TOLERANCE:                        # Within half an inch of the target?
-            break                                      # Done - leave the loop
-
-        strafe = clamp(KP_DIST * dist_err, max_speed)  # Sideways power: big when far, small when close, capped
-        fwd    = -KP_CROSS * drift                     # Drifted forward -> back up a little (and vice versa)
-        turn   = KP_HEAD * head_err                    # Rotated left -> turn right (and vice versa)
-        set_drive(fwd, strafe, turn)                   # Send the blended power to the wheels
-        wait(10, MSEC)                                 # Check again in 10 ms
-
-    stop_drive()                                       # Stop the robot when finished (or timed out)
-
-# ----- Strafe Slow -----
-
-def strafe_slow(distance, max_speed=10, timeout=5000):      # distance in inches (+ = RIGHT, - = LEFT), timeout in ms
-    sx, sy, st = pose.x, pose.y, pose.theta            # Remember where we started and which way we faced
-    start_time = brain.timer.time(MSEC)                # Note the time so we can give up if something goes wrong
-
-    while brain.timer.time(MSEC) - start_time < timeout:   # Keep going until done OR out of time
-        dx, dy = pose.x - sx, pose.y - sy              # How far we've moved on the field since starting
-        side  = dx * math.cos(st) - dy * math.sin(st)  # Progress sideways along the intended line (+ = right)
-        drift = dx * math.sin(st) + dy * math.cos(st)  # Drift forward/back off the line (+ = drifted forward)
-        dist_err = distance - side                     # How much farther we still need to slide
-        head_err = st - pose.theta                     # How far we've rotated off the starting heading (radians)
-
-        if abs(dist_err) < POSITION_TOLERANCE:                        # Within half an inch of the target?
-            break                                      # Done - leave the loop
-
-        strafe = clamp(KP_DIST * dist_err, max_speed)  # Sideways power: big when far, small when close, capped
-        fwd    = -KP_CROSS * drift                     # Drifted forward -> back up a little (and vice versa)
-        turn   = KP_HEAD * head_err                    # Rotated left -> turn right (and vice versa)
-        set_drive(fwd, strafe, turn)                   # Send the blended power to the wheels
-        wait(10, MSEC)                                 # Check again in 10 ms
-
-    stop_drive()                                       # Stop the robot when finished (or timed out)
-
-# ---------------- Move at an angle ----------------
-def move_at_angle(angle, distance, max_speed=60, timeout=5000):
-    # angle in degrees RELATIVE TO THE ROBOT'S CURRENT HEADING: 0 = forward, 90 = right, -90 = left, 180 = backward
-    # distance in inches along that line (negative = go the opposite way)
-    sx, sy, st = pose.x, pose.y, pose.theta            # Remember where we started and which way we faced
-    a = math.radians(angle)                            # Angle of travel relative to the robot, in radians
-    bearing = st + a                                   # Same line of travel, measured on the field
-    dir_x, dir_y = math.sin(bearing), math.cos(bearing)    # Unit vector pointing along the line, in field coordinates
-    start_time = brain.timer.time(MSEC)                # Note the time so we can give up if something goes wrong
-
-    while brain.timer.time(MSEC) - start_time < timeout:   # Keep going until done OR out of time
-        dx, dy = pose.x - sx, pose.y - sy              # How far we've moved on the field since starting
-        along = dx * dir_x + dy * dir_y                # Progress along the intended line
-        cross = dx * dir_y - dy * dir_x                # Drift off the line (+ = drifted to the right of the line)
-        dist_err = distance - along                    # How much farther we still need to go
-        head_err = st - pose.theta                     # How far we've rotated off the starting heading (radians)
-
-        if abs(dist_err) < POSITION_TOLERANCE:                        # Within half an inch of the target?
-            break                                      # Done - leave the loop
-
-        speed = clamp(KP_DIST * dist_err, max_speed)   # Speed along the line: big when far, small when close, capped
-        corr  = -KP_CROSS * cross                      # Push back toward the line (sideways to the direction of travel)
-
-        fwd    = speed * math.cos(a) - corr * math.sin(a)   # Split the line's speed and the correction into the robot's
-        strafe = speed * math.sin(a) + corr * math.cos(a)   # forward and sideways directions
-        turn   = KP_HEAD * head_err                    # Rotated left -> turn right (and vice versa)
-
-        peak = max(100.0, abs(fwd + strafe + turn), abs(fwd - strafe - turn),
-                   abs(fwd - strafe + turn), abs(fwd + strafe - turn))   # Diagonals can ask for >100% on a wheel
-        scale = 100.0 / peak                           # If so, shrink everything together so the angle stays true
-        set_drive(fwd * scale, strafe * scale, turn * scale)
-        wait(10, MSEC)                                 # Check again in 10 ms
-
-    stop_drive()                                       # Stop the robot when finished
-
-
+    target.x += distance * math.cos(target.theta)
+    target.y += distance * -math.sin(target.theta)
+    drive_to_target(max_speed, timeout)
+    
 def angle_error(target, current):
     """Shortest signed error in degrees, range -180 to 180. Positive = need to turn right."""
     return (target - current + 180) % 360 - 180
 
-def turn_to(target, max_speed=60, min_speed=8, kp=0.8, tolerance=1.0, timeout=2.0):
+def turn_to(angle, max_speed=60, min_speed=8, kp=0.8, tolerance=1.0, timeout=2.0):
     timer = Timer()
     timer.reset()
     settled = 0
 
     while timer.time(SECONDS) < timeout:
-        error = angle_error(target, imu.heading(DEGREES))
+        error = angle_error(angle, imu.heading(DEGREES))
 
         if abs(error) <= tolerance:
             settled += .5
@@ -328,6 +245,7 @@ def turn_to(target, max_speed=60, min_speed=8, kp=0.8, tolerance=1.0, timeout=2.
 
     for m in motors:
         m.stop(BRAKE)
+    target.theta = math.radians(angle) #target angle is inputted (for example like 180) but doesn't affect pose target
 
 def turn_right_to(target, speed=60):
     turn_to(target, max_speed=speed)
@@ -403,41 +321,49 @@ def claw_open():
 controller.buttonUp.pressed(claw_open)
 controller.buttonDown.pressed(claw_close)
 
-
-
 def autonomous():
-     for m in motors:
+    for m in motors:
         m.set_stopping(HOLD)
-        imu.set_heading(0, DEGREES)
-     Claw(Close, 50)
-     trigger_piston() #turns toggle twice
-     wait(500, MSEC)
-     trigger_piston()
-     wait(100, MSEC)
-     drive_straight(14)
-     Cascade(Up, 3.9)
-     turn_to(175)
-     strafe(17)
-     Cascade(Down, 3.9)
-     wait(25, MSEC)
-     Claw(Open, 250)
-     strafe(-6)
-     drive_straight(-22)
-     turn_to(180)
-     strafe_slow(7)
-     Claw(Close, 250)
-     Cascade(Up, 6)
-     strafe(-7)
-     drive_straight(23)
-     strafe(9)
-     Cascade(Down, 3)
-     Claw(Open, 250)
-     strafe(-5)
-     drive_straight(-30)
-     
-
-
-
+    imu.set_heading(0, DEGREES)
+    imu.set_rotation(0, DEGREES)
+    target.x = pose.x
+    target.y = pose.y
+    target.theta = 0
+    drive_straight(20)
+    turn_to(315)
+    drive_straight(18)
+    strafe(-30)
+    turn_to(0)
+    strafe(15)
+    strafe(18.941)
+    drive_straight(-11.515)
+    """
+    Claw(Close, 50)
+    trigger_piston() #turns toggle twice
+    wait(500, MSEC)
+    trigger_piston()
+    wait(100, MSEC)
+    drive_straight(14)
+    Cascade(Up, 3.9)
+    turn_to(175)
+    strafe(17)
+    Cascade(Down, 3.9)
+    wait(25, MSEC)
+    Claw(Open, 250)
+    strafe(-6)
+    drive_straight(-22)
+    turn_to(180)
+    strafe(7, max_speed=10)
+    Claw(Close, 250)
+    Cascade(Up, 6)
+    strafe(-7)
+    drive_straight(23)
+    strafe(9)
+    Cascade(Down, 3)
+    Claw(Open, 250)
+    strafe(-5)
+    drive_straight(-30)
+"""
  
 def driver_control():
     global lift_holding
