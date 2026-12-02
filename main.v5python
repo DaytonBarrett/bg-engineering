@@ -285,11 +285,7 @@ def turn_to(target, max_speed=60, min_speed=8, kp=0.8, tolerance=1.0, timeout=2.
     for m in motors:
         m.stop(BRAKE)
 
-def turn_right_to(target, speed=60):
-    turn_to(target, max_speed=speed)
 
-def turn_left_to(target, speed=60):
-    turn_to(target, max_speed=speed)
 
 #This is now the cascade code part..................................................................................
 
