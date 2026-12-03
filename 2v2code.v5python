@@ -49,6 +49,7 @@ cascade = MotorGroup(motor_group_5_motor_a, motor_group_5_motor_b)
 cascade.set_stopping(HOLD)
 cascade.set_position(0, DEGREES) #lifts all the way down
 claw = DigitalOut(brain.three_wire_port.b)
+inertial_11 = Inertial(Ports.PORT11)
 piston = DigitalOut(brain.three_wire_port.a)
 
 # One 36->60 gear mesh reverses rotation, so the left side is reversed here.
@@ -59,11 +60,8 @@ bl = Motor(Ports.PORT3, GearSetting.RATIO_6_1, True)
 br = Motor(Ports.PORT4, GearSetting.RATIO_6_1, False)
 motors = [fl, fr, bl, br]
 
-imu = Inertial(Ports.PORT11)   # (removed the duplicate inertial_11 on this same port)
+imu = Inertial(Ports.PORT11)
 vert = Rotation(Ports.PORT17, True) #pls plug into port 17 or else change this number
-# FIX: horizontal wheel direction flipped (was False). A backwards horiz wheel makes the sideways
-# correction fight itself and run away until timeout. VERIFY: with the robot disabled, push it RIGHT
-# by hand and X on the brain screen must go UP. If X goes down, flip this back to False.
 horiz = Rotation(Ports.PORT18, True) #same for this
 
 WHEEL_DIAMETER_IN  = 2.75      # 2.75 for the smaller omnis
@@ -87,12 +85,9 @@ class Pose: #stores position in this class so it can update and we know exactly 
 pose = Pose()
 target = Pose() 
 
-odom_resync = False   # FIX: set True after resetting the IMU so odom_loop re-baselines instead of seeing a fake jump
-
 #---- The Odomotetry Loop: this is where the magic happens ---- (and yes I am using 4 dashes in spite of tyler & brett)
 
 def odom_loop():                    #function runs forever in the background
-    global odom_resync
     prev_v = vert.position(TURNS) * IN_PER_TURN     #starting distance of vertical wheel (in inches)
     prev_h = horiz.position(TURNS) * IN_PER_TURN    #same thing but for horizontal (inches)
     prev_t = math.radians(imu.rotation(DEGREES))    #starting heading
@@ -103,14 +98,6 @@ def odom_loop():                    #function runs forever in the background
         v = vert.position(TURNS) * IN_PER_TURN      #total inches rolled so far vertical
         h = horiz.position(TURNS) * IN_PER_TURN     #total inches rolled so far horizontal
         t = math.radians(imu.rotation(DEGREES)) #same ting but for heading
-
-    # ---- Re-baseline after an IMU reset (FIX) ----
-        if odom_resync:
-            prev_v, prev_h, prev_t = v, h, t   # forget the old readings so the reset doesn't look like movement
-            pose.theta = t
-            odom_resync = False
-            wait(10, MSEC)
-            continue
 
     # ---- How much did it change (hint, not enough) ---- (hahah try and stop me im using 4 dashes you cant cuz im evil)
         dv, dh, dt = v - prev_v, h - prev_h, t - prev_t    #changes in vertical wheel. also look at me im flexing my calc knowledge on yall
@@ -186,18 +173,12 @@ def stop_drive():                                      # Stop all four drive mot
 def angle_diff(target_deg, current_deg):               # Shortest way to turn from current to target, in degrees
     return (target_deg - current_deg + 180) % 360 - 180   # Wraps the answer into -180..+180 (e.g. 350 vs 10 -> -20)
 
-KP_DIST, KP_HEAD = 2.5, 100.0 # Correction strengths!
+KP_DIST, KP_HEAD = 5.0, 100.0 # Correction strengths!
 POSITION_TOLERANCE = 0.25 # positional tolerance in inches
-MIN_DRIVE = 8 # FIX: minimum drive power (%) while still outside tolerance, so the final approach doesn't stall on friction. Tune up if it stops short.
 
 # ---------------- Drive forward / backward ----------------
 
-def drive_to_target(max_speed=60, timeout=5000, mode="both"):
-    """mode = "both"    -> fix x AND y error (go_to)
-       mode = "forward" -> only fix error along the robot's heading (drive_straight)
-       mode = "strafe"  -> only fix sideways error (strafe)
-       FIX: forward/strafe modes ignore the other axis, so a bad sensor on the unused
-       axis can't keep the loop alive until timeout or push the robot around."""
+def drive_to_target(max_speed=60, timeout=5000):
     start_time = brain.timer.time(MSEC)
 
     while brain.timer.time(MSEC) - start_time < timeout:
@@ -210,18 +191,8 @@ def drive_to_target(max_speed=60, timeout=5000, mode="both"):
         sideways_error = xx * math.cos(pose.theta) - yy * math.sin(pose.theta)
         heading_error = math.radians(angle_error(math.degrees(target.theta), math.degrees(pose.theta)))
 
-        # only care about the axis this move is about
-        if mode == "forward":
-            sideways_error = 0.0
-            dist = abs(forward_error)
-        elif mode == "strafe":
-            forward_error = 0.0
-            dist = abs(sideways_error)
-        else:
-            dist = math.sqrt(xx ** 2 + yy ** 2)
-
         # ending function
-        if dist < POSITION_TOLERANCE:
+        if math.sqrt(xx ** 2 + yy ** 2) < POSITION_TOLERANCE:
             break
 
         # motor control for error
@@ -229,13 +200,8 @@ def drive_to_target(max_speed=60, timeout=5000, mode="both"):
         strafe = KP_DIST * sideways_error
         turn = KP_HEAD * heading_error
 
-        mag = math.sqrt(fwd ** 2 + strafe ** 2)
-        if mag > max_speed:
-            scale_factor = max_speed / mag
-            fwd = fwd * scale_factor
-            strafe = strafe * scale_factor
-        elif mag < MIN_DRIVE:   # mag > 0 here because dist >= tolerance
-            scale_factor = MIN_DRIVE / mag
+        if math.sqrt(fwd ** 2 + strafe ** 2) > max_speed:
+            scale_factor = max_speed / math.sqrt(fwd ** 2 + strafe ** 2)
             fwd = fwd * scale_factor
             strafe = strafe * scale_factor
         
@@ -247,19 +213,19 @@ def drive_to_target(max_speed=60, timeout=5000, mode="both"):
 def drive_straight(distance, max_speed=60, timeout=5000):  # distance in inches (negative = backward), timeout in ms
     target.x += distance * math.sin(target.theta)
     target.y += distance * math.cos(target.theta)
-    drive_to_target(max_speed, timeout, "forward")
+    drive_to_target(max_speed, timeout)
 
 # ---------------- Strafe left / right ----------------
 def strafe(distance, max_speed=60, timeout=5000):      # distance in inches (+ = RIGHT, - = LEFT), timeout in ms
     target.x += distance * math.cos(target.theta)
     target.y += distance * -math.sin(target.theta)
-    drive_to_target(max_speed, timeout, "strafe")
+    drive_to_target(max_speed, timeout)
     
 # go to coordinates
 def go_to(x, y, max_speed=60, timeout=5000):
     target.x = x
     target.y = y
-    drive_to_target(max_speed, timeout, "both")
+    drive_to_target(max_speed, timeout)
     
 def angle_error(target, current):
     """Shortest signed error in degrees, range -180 to 180. Positive = need to turn right."""
@@ -374,14 +340,10 @@ controller.buttonUp.pressed(claw_open)
 controller.buttonDown.pressed(claw_close)
 
 def autonomous():
-    global odom_resync
     for m in motors:
         m.set_stopping(HOLD)
     imu.set_heading(0, DEGREES)
     imu.set_rotation(0, DEGREES)
-    wait(30, MSEC)             # FIX: let any in-flight odom step finish with the new IMU reading...
-    odom_resync = True         # ...then tell odom_loop to re-baseline so the reset isn't seen as movement
-    wait(30, MSEC)
     target.x = pose.x
     target.y = pose.y
     target.theta = 0
@@ -390,26 +352,17 @@ def autonomous():
     wait(500, MSEC)
     trigger_piston()
     wait(100, MSEC)
-    drive_straight(16)
+    go_to(0,13)
     Cascade(Up, 3.9)
-    turn_to(175)
-    strafe(16.5)
-    Cascade(Down, 3.9)
-    wait(25, MSEC)
-    Claw(Open, 250)
-    strafe(-6)
-    drive_straight(-22)
     turn_to(180)
-    strafe(7, max_speed=10)
-    Claw(Close, 250)
+    go_to(-16, 16, timeout=1500)
+    Cascade(Down, 3.9)
+    Claw(Open, 50)
+    go_to(-10,16)
+    go_to(-8, 40.75)
+    go_to(-14.5, 40.75, max_speed=10)
+    Claw(Close, 50)
     Cascade(Up, 6)
-    strafe(-7)
-    drive_straight(23)
-    strafe(9)
-    Cascade(Down, 3)
-    Claw(Open, 250)
-    strafe(-5)
-    drive_straight(-30)
 
 def driver_control():
     global lift_holding
