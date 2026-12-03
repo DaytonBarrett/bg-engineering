@@ -48,7 +48,7 @@ motor_group_5_motor_b = Motor(Ports.PORT6, GearSetting.RATIO_18_1, False) #casca
 cascade = MotorGroup(motor_group_5_motor_a, motor_group_5_motor_b)
 cascade.set_stopping(HOLD)
 cascade.set_position(0, DEGREES) #lifts all the way down
-claw = DigitalOut(brain.three_wire_port.b)
+Claw = DigitalOut(brain.three_wire_port.b)
 inertial_11 = Inertial(Ports.PORT11)
 piston = DigitalOut(brain.three_wire_port.a)
 
@@ -323,21 +323,21 @@ def lift_intake():
 controller.buttonA.pressed(lift_1_pinheight)
 controller.buttonB.pressed(lift_intake)
 
-#Enter claw code........................................................................
+#Enter Claw code........................................................................
 def Claw(state, delay=250):
-    """Claw(Close) closes, Claw(Open) opens. delay = ms to let the claw finish moving."""
-    claw.set(state == Open)
+    """Claw(Close) closes, Claw(Open) opens. delay = ms to let the Claw finish moving."""
+    Claw.set(state == Open)
     wait(delay, MSEC)
 
-def claw_close():
-    claw.set(False)
+def Claw_close():
+    Claw.set(True)
 
 
-def claw_open():
-    claw.set(True)
+def Claw_open():
+    Claw.set(False)
 
-controller.buttonUp.pressed(claw_open)
-controller.buttonDown.pressed(claw_close)
+controller.buttonUp.pressed(Claw_open)
+controller.buttonDown.pressed(Claw_close)
 
 def autonomous():
     for m in motors:
