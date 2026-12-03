@@ -173,12 +173,12 @@ def stop_drive():                                      # Stop all four drive mot
 def angle_diff(target_deg, current_deg):               # Shortest way to turn from current to target, in degrees
     return (target_deg - current_deg + 180) % 360 - 180   # Wraps the answer into -180..+180 (e.g. 350 vs 10 -> -20)
 
-KP_DIST, KP_HEAD = 6, 80.0 # Correction strengths!
-POSITION_TOLERANCE = 0.2 # positional tolerance in inches
+KP_DIST, KP_HEAD = 5.0, 100.0 # Correction strengths!
+POSITION_TOLERANCE = 0.25 # positional tolerance in inches
 
 # ---------------- Drive forward / backward ----------------
 
-def drive_to_target(max_speed=40, min_speed=8, timeout=2500):
+def drive_to_target(max_speed=60, timeout=5000):
     start_time = brain.timer.time(MSEC)
 
     while brain.timer.time(MSEC) - start_time < timeout:
@@ -222,7 +222,7 @@ def strafe(distance, max_speed=60, timeout=5000):      # distance in inches (+ =
     drive_to_target(max_speed, timeout)
     
 # go to coordinates
-def go_to(x, y, max_speed=50, timeout=5000):
+def go_to(x, y, max_speed=60, timeout=5000):
     target.x = x
     target.y = y
     drive_to_target(max_speed, timeout)
@@ -323,6 +323,11 @@ def lift_intake():
 controller.buttonA.pressed(lift_1_pinheight)
 controller.buttonB.pressed(lift_intake)
 
+
+#temp check
+
+
+
 #Enter claw code........................................................................
 def Claw(state, delay=250):
     """claw(Close) closes, claw(Open) opens. delay = ms to let the claw finish moving."""
@@ -349,27 +354,24 @@ def autonomous():
     target.theta = 0
     Claw(Close, 50)
     trigger_piston() #turns toggle twice
-    wait(200, MSEC)
+    wait(500, MSEC)
     trigger_piston()
     wait(100, MSEC)
     Cascade(Up, 3.9)
-    go_to(0,16, max_speed=40)
     turn_to(180)
-    go_to(-16.5, 16.5, max_speed=30)
+    go_to(-16, 16, max_speed=30, timeout=1500)
     Cascade(Down, 3.9)
     Claw(Open, 50)
-    go_to(-8,16)
-    go_to(-8, 42)
-    go_to(-16.8, 41.3, max_speed=10)
+    go_to(-11,16, max_speed=40)
+    go_to(-11, 38.5)
+    go_to(-15, 38.5, max_speed=20) 
     Claw(Close, 50)
     Cascade(Up, 6)
-    go_to(-8, 41.3)
-    go_to(-8,16.5)
-    go_to(-16.5, 17.5, max_speed=30)
-    Claw(Open, 50)
-    go_to(0, 25)
-    go_to(0, 60)
-    
+    go_to(-15, 50, max_speed=100)
+    turn_to(-307)
+    go_to(-29,20, max_speed=40, timeout=2500)
+    Cascade(Down, 2)
+    Claw(Open,50)
 
 def driver_control():
     global lift_holding
