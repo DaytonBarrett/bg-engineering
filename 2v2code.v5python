@@ -70,7 +70,7 @@ CENTER_TO_WHEEL_IN = 7.0       # robot center to wheel contact: measure this
 DEADBAND           = 0.05
 TURN_SENSITIVITY   = 0.85
 S_V = -5.75 # vert wheel 5.75" left of center
-S_H = -6.75 #horiz wheel 6.75" front of center
+S_H = -5.40 #horiz wheel 5.40" front of center
 SLEW = 1.2       # max volts gained per 10 ms loop (~0.1 s to full power)
 TRACKING_WHEEL_DIAMETER_IN = 2.0   # diameter of the odom tracking wheels: measure this
 IN_PER_TURN = math.pi * TRACKING_WHEEL_DIAMETER_IN   # inches rolled per tracking wheel turn
@@ -327,7 +327,6 @@ controller.buttonB.pressed(lift_intake)
 #temp check
 
 
-
 #Enter claw code........................................................................
 def Claw(state, delay=250):
     """claw(Close) closes, claw(Open) opens. delay = ms to let the claw finish moving."""
@@ -367,7 +366,7 @@ def autonomous():
     go_to(-15, 38.5, max_speed=20) 
     Claw(Close, 50)
     Cascade(Up, 6)
-    go_to(-15, 50, max_speed=100)
+    go_to(-15, 55, max_speed=100)
     turn_to(-307)
     go_to(-29,20, max_speed=40, timeout=2500)
     Cascade(Down, 2)
