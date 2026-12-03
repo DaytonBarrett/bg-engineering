@@ -178,7 +178,7 @@ POSITION_TOLERANCE = 0.2 # positional tolerance in inches
 
 # ---------------- Drive forward / backward ----------------
 
-def drive_to_target(max_speed=40, min_speed=8, timeout=5000):
+def drive_to_target(max_speed=40, min_speed=8, timeout=2500):
     start_time = brain.timer.time(MSEC)
 
     while brain.timer.time(MSEC) - start_time < timeout:
@@ -222,7 +222,7 @@ def strafe(distance, max_speed=60, timeout=5000):      # distance in inches (+ =
     drive_to_target(max_speed, timeout)
     
 # go to coordinates
-def go_to(x, y, max_speed=60, timeout=5000):
+def go_to(x, y, max_speed=50, timeout=5000):
     target.x = x
     target.y = y
     drive_to_target(max_speed, timeout)
@@ -349,20 +349,27 @@ def autonomous():
     target.theta = 0
     Claw(Close, 50)
     trigger_piston() #turns toggle twice
-    wait(100, MSEC)
+    wait(200, MSEC)
     trigger_piston()
     wait(100, MSEC)
     Cascade(Up, 3.9)
-    go_to(0,15, max_speed=40)
+    go_to(0,16, max_speed=40)
     turn_to(180)
-    go_to(-16.5, 16, max_speed=30)
+    go_to(-16.5, 16.5, max_speed=30)
     Cascade(Down, 3.9)
     Claw(Open, 50)
     go_to(-8,16)
-    go_to(-8, 40)
-    go_to(-15, 40, max_speed=20)
+    go_to(-8, 42)
+    go_to(-16.8, 41.3, max_speed=10)
     Claw(Close, 50)
     Cascade(Up, 6)
+    go_to(-8, 41.3)
+    go_to(-8,16.5)
+    go_to(-16.5, 17.5, max_speed=30)
+    Claw(Open, 50)
+    go_to(0, 25)
+    go_to(0, 60)
+    
 
 def driver_control():
     global lift_holding
