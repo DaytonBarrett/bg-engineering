@@ -173,12 +173,12 @@ def stop_drive():                                      # Stop all four drive mot
 def angle_diff(target_deg, current_deg):               # Shortest way to turn from current to target, in degrees
     return (target_deg - current_deg + 180) % 360 - 180   # Wraps the answer into -180..+180 (e.g. 350 vs 10 -> -20)
 
-KP_DIST, KP_HEAD = 5.0, 100.0 # Correction strengths!
-POSITION_TOLERANCE = 0.25 # positional tolerance in inches
+KP_DIST, KP_HEAD = 6, 80.0 # Correction strengths!
+POSITION_TOLERANCE = 0.2 # positional tolerance in inches
 
 # ---------------- Drive forward / backward ----------------
 
-def drive_to_target(max_speed=60, timeout=5000):
+def drive_to_target(max_speed=40, min_speed=8, timeout=5000):
     start_time = brain.timer.time(MSEC)
 
     while brain.timer.time(MSEC) - start_time < timeout:
@@ -349,18 +349,18 @@ def autonomous():
     target.theta = 0
     Claw(Close, 50)
     trigger_piston() #turns toggle twice
-    wait(500, MSEC)
+    wait(100, MSEC)
     trigger_piston()
     wait(100, MSEC)
     Cascade(Up, 3.9)
-    go_to(0,13)
+    go_to(0,15, max_speed=40)
     turn_to(180)
-    go_to(-16, 15, timeout=1500)
+    go_to(-16.5, 16, max_speed=30)
     Cascade(Down, 3.9)
     Claw(Open, 50)
-    go_to(-10,16)
-    go_to(-10, 38)
-    go_to(-20, 38, max_speed=10)
+    go_to(-8,16)
+    go_to(-8, 40)
+    go_to(-15, 40, max_speed=20)
     Claw(Close, 50)
     Cascade(Up, 6)
 
