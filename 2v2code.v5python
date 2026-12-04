@@ -381,7 +381,6 @@ def autonomous():
     go_to(-22.4, 19.5, max_speed=20)
     Cascade(Down, 4)
     Claw(Open, 50)
-    lift_intake()
 
     """
     go_to(-11, 38.5)
