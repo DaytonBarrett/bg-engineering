@@ -325,7 +325,21 @@ controller.buttonB.pressed(lift_intake)
 
 
 #temp check
+def tempcheck():
+    while True:
+        controller_1.screen.clear_row(2)
+        controller_1.screen.set_cursor(2, 1)
+        controller_1.screen.print("BR " + str(round(br.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
+        controller_1.screen.set_cursor(2, 10)
+        controller_1.screen.print("BL " + str(round(bl.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
+        controller_1.screen.clear_row(3)
+        controller_1.screen.set_cursor(3, 1)
+        controller_1.screen.print("FR " + str(round(fr.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
+        controller_1.screen.set_cursor(3, 10)
+        controller_1.screen.print("FL " + str(round(fl.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
+        wait(500, MSEC)
 
+Thread(tempcheck)  #runs in the background I think, also anything at like 110 degrees is overheating
 
 #Enter claw code........................................................................
 def Claw(state, delay=250):
