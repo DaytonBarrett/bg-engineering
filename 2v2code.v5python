@@ -317,24 +317,6 @@ controller.buttonA.pressed(lift_1_pinheight)
 controller.buttonB.pressed(lift_intake)
 
 
-
-#temp check
-def tempcheck():
-    while True:
-        controller_1.screen.clear_row(2)
-        controller_1.screen.set_cursor(2, 1)
-        controller_1.screen.print("BR " + str(round(br.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
-        controller_1.screen.set_cursor(2, 10)
-        controller_1.screen.print("BL " + str(round(bl.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
-        controller_1.screen.clear_row(3)
-        controller_1.screen.set_cursor(3, 1)
-        controller_1.screen.print("FR " + str(round(fr.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
-        controller_1.screen.set_cursor(3, 10)
-        controller_1.screen.print("FL " + str(round(fl.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
-        wait(500, MSEC)
-
-Thread(tempcheck)  #runs in the background I think, also anything at like 110 degrees is overheating
-
 #Enter claw code........................................................................
 Open = 0
 Close = 1
@@ -352,6 +334,24 @@ def claw_open():
 
 controller.buttonUp.pressed(claw_open)
 controller.buttonDown.pressed(claw_close)
+
+#Temp Check----------------------
+def tempcheck():
+    while True:
+        controller_1.screen.clear_row(2)
+        controller_1.screen.set_cursor(2, 1)
+        controller_1.screen.print("BR " + str(round(br.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
+        controller_1.screen.set_cursor(2, 10)
+        controller_1.screen.print("BL " + str(round(bl.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
+        controller_1.screen.clear_row(3)
+        controller_1.screen.set_cursor(3, 1)
+        controller_1.screen.print("FR " + str(round(fr.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
+        controller_1.screen.set_cursor(3, 10)
+        controller_1.screen.print("FL " + str(round(fl.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
+        wait(500, MSEC)
+
+Thread(tempcheck)  #runs in the background I think, also anything at like 110 degrees is overheating
+#---------------------------------
 
 def autonomous():
     for m in motors:
@@ -380,6 +380,8 @@ def autonomous():
     go_to(-22.4, 19.5, max_speed=20)
     Cascade(Down, 4)
     Claw(Open, 50)
+    lift_intake()
+
     """
     go_to(-11, 38.5)
     go_to(-15, 38.5, max_speed=20) 
@@ -391,25 +393,24 @@ def autonomous():
     Cascade(Down, 2)
     Claw(Open,50)
     """
-
+#-------------------------------------------
 def driver_control():
-    global lift_holding
     for m in motors:
         m.set_stopping(COAST)
+    lift_holding = False
     while True:
         drive(-stick(controller.axis4), stick(controller.axis3),
               stick(controller.axis1) * TURN_SENSITIVITY)
 
-        if controller.buttonL2.pressing():
-            lift_holding = True  #holds when you let go 
+        if controller.buttonL2.pressing() and cascade_height() > 0: #makes it so the spool doesn't go backward
             cascade.spin(REVERSE, 85, PERCENT)
+            lift_holding = True   #holds when you let go 
         elif controller.buttonR2.pressing():
-            lift_holding = True  #holds when you let go 
             cascade.spin(FORWARD, 85, PERCENT)
-        elif lift_holding:
-            cascade.stop(HOLD)  #mannequin challenge for the lift (holds the lift still)
+            lift_holding = True  #holds when you let go 
         elif cascade.is_done():
-            lift_holding = True
+            cascade.stop(HOLD)  #mannequin challenge for the lift (holds the lift still)
+            lift_holding = False
 
         wait(10, MSEC)
 
