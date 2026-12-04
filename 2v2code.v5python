@@ -333,8 +333,8 @@ def claw_close():
 def claw_open():
     claw.set(False)
 
-controller.buttonUp.pressed(claw_open)
-controller.buttonDown.pressed(claw_close)
+controller.buttonDown.pressed(claw_open)
+controller.buttonUp.pressed(claw_close)
 
 #Temp Check----------------------
 def tempcheck():
