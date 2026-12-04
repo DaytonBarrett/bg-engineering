@@ -408,7 +408,7 @@ def driver_control():
         elif controller.buttonR2.pressing():
             cascade.spin(FORWARD, 85, PERCENT)
             lift_holding = True  #holds when you let go 
-        elif cascade.is_done():
+        elif cascade.is_done() or lift_holding:
             cascade.stop(HOLD)  #mannequin challenge for the lift (holds the lift still)
             lift_holding = False
 
