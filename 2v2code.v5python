@@ -130,9 +130,9 @@ def stick(axis):
 
 #GUYS WE ARE ADDING A DEBUG DISPLAY IDK HOW WE DIDNT THINK OF THIS SOONER
 
+brain.screen.clear_screen()
 def screenprintloop():
     while True:
-        brain.screen.clear_screen()
         brain.screen.set_cursor(1, 1)
         brain.screen.print("X: %.1f Y: %.1f H: %.1f" %
                             (pose.x, pose.y,
