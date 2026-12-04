@@ -139,7 +139,7 @@ def screenprintloop():
         brain.screen.set_cursor(1, 1)
         brain.screen.print("X: %.1f Y: %.1f H: %.1f" %
                             (pose.x, pose.y,
-                            math.degrees(pose.theta)))
+                            imu.heading(DEGREES)))
         wait(100, MSEC)
 
 Thread(screenprintloop) #starts running screenprintloop in background
