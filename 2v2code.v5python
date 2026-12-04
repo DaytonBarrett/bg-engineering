@@ -46,6 +46,7 @@ cascade = MotorGroup(motor_group_5_motor_a, motor_group_5_motor_b)
 cascade.set_stopping(HOLD)
 cascade.set_position(0, DEGREES) #lifts all the way down
 claw = DigitalOut(brain.three_wire_port.b)
+claw.set(False) # Doesn't do anything besides give me piece of mine showing that the claw starts as false, It already does
 piston = DigitalOut(brain.three_wire_port.a)
 
 # One 36->60 gear mesh reverses rotation, so the left side is reversed here.
@@ -169,8 +170,9 @@ def stop_drive():                                      # Stop all four drive mot
 def angle_diff(target_deg, current_deg):               # Shortest way to turn from current to target, in degrees
     return (target_deg - current_deg + 180) % 360 - 180   # Wraps the answer into -180..+180 (e.g. 350 vs 10 -> -20)
 
-KP_DIST, KP_HEAD = 5.0, 100.0 # Correction strengths!
-POSITION_TOLERANCE = 0.2 # positional tolerance in inches
+KP_DIST, KP_HEAD = 8.0, 100.0 # Correction strengths!
+POSITION_TOLERANCE = 0.5 # positional tolerance in inches
+MIN_SPEED = 10
 
 # ---------------- Drive forward / backward ----------------
 
@@ -196,10 +198,13 @@ def drive_to_target(max_speed=60, timeout=5000):
         strafe = KP_DIST * sideways_error
         turn = KP_HEAD * heading_error
 
-        if math.sqrt(fwd ** 2 + strafe ** 2) > max_speed:
-            scale_factor = max_speed / math.sqrt(fwd ** 2 + strafe ** 2)
-            fwd = fwd * scale_factor
-            strafe = strafe * scale_factor
+             speed = math.sqrt(fwd ** 2 + strafe ** 2)   # combined drive speed
+        if speed > max_speed:                       # too fast: scale down
+            fwd = fwd * max_speed / speed
+            strafe = strafe * max_speed / speed
+        elif  speed < MIN_SPEED:                 # too slow: scale up
+            fwd = fwd * MIN_SPEED / speed
+            strafe = strafe * MIN_SPEED / speed
         
         set_drive(fwd, strafe, turn)
         wait(10, MSEC)
