@@ -170,9 +170,9 @@ def stop_drive():                                      # Stop all four drive mot
 def angle_diff(target_deg, current_deg):               # Shortest way to turn from current to target, in degrees
     return (target_deg - current_deg + 180) % 360 - 180   # Wraps the answer into -180..+180 (e.g. 350 vs 10 -> -20)
 
-KP_DIST, KP_HEAD = 8.0, 100.0 # Correction strengths!
-POSITION_TOLERANCE = 0.5 # positional tolerance in inches
-MIN_SPEED = 12
+KP_DIST, KP_HEAD = 5.0, 100.0 # Correction strengths!
+POSITION_TOLERANCE = 0.3 # positional tolerance in inches
+MIN_SPEED = 8
 
 # ---------------- Drive forward / backward ----------------
 
@@ -368,17 +368,16 @@ def autonomous():
     trigger_piston()
     Cascade(Up, 3.9)
     turn_to(179)
-    go_to(-14, 11.2, max_speed=30, timeout=2000)
-    strafe(2.2, max_speed=30, timeout=1000)
+    go_to(-16, 13, max_speed=30, timeout=2000)
     Cascade(Down, 3.9)
     Claw(Open, 50)
-    go_to(-11,16)
+    go_to(-8,14)
     turn_to(230)
-    go_to(-21.5, 29.8, max_speed=15, timeout=1900)
+    go_to(-19, 32.5, max_speed=15, timeout=1900)
     Claw(Close, 50)
     Cascade(Up, 6)
     turn_to(109)
-    go_to(-22.4, 19.5, max_speed=20)
+    go_to(-24, 21, max_speed=20)
     Cascade(Down, 4)
     Claw(Open, 50)
 
