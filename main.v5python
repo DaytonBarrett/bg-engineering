@@ -289,24 +289,16 @@ def turn_to(target, max_speed=60, min_speed=8, kp=0.8, tolerance=1.0, timeout=2.
 
 #This is now the cascade code part..................................................................................
 
-Cascadeinch_per_motor_revolution= 5.5   # inches the cascade rises per motor revolution: has to be measured
-Up    = 1
-Down  = -1
-Open  = 0
-Close = 1
-
-def Cascade(direction, inches, speed=100):
-    """Cascade(Up, 12) raises 12 in, Cascade(Down, 12) lowers 12 in."""
-    degs = inches / Cascadeinch_per_motor_revolution * 360 * direction
-    cascade.spin_for(FORWARD, degs, DEGREES, speed, PERCENT) # waits until finished
-    cascade.stop(HOLD)
-
 PINHEIGHT=6.5 #Height of a pin level, like each pin goes up one pin height score one pint
-lift_holding = True #When true the lift is held at its posisiton
 MAXCASCADE_HEIGHT = 30.0  #highest inches cascade can go up
 FIRST_LEVEL=4 #amount needed to raise above goal
 SECOND_LEVEL=6.5 #Amount needed to place cup ontop of preload or first cup in goal
 HEIGHT_TOLERANCE = 0.25 #how manyinches leeway a level has 
+Cascadeinch_per_motor_revolution= 5.5   # inches the cascade rises per motor revolution: has to be measured
+cascade.set_stopping(HOLD)
+cascade.set_position(0, DEGREES)
+Up    = 1
+Down  = -1
 
 def cascade_motorturn(inches): #converts the inches to an angle not talking radians 
     return inches / Cascadeinch_per_motor_revolution * 360
@@ -314,12 +306,17 @@ def cascade_motorturn(inches): #converts the inches to an angle not talking radi
 def cascade_height():  # where the cascade height is at right now not talking centimeters
     return cascade.position(DEGREES) / 360 * Cascadeinch_per_motor_revolution
 
+
+def Cascade(direction, inches, speed=100):
+    """Cascade(Up, 12) raises 12 in, Cascade(Down, 12) lowers 12 in."""
+    target = cascade_height() + direction * inches
+    target = max(0.0, min(MAXCASCADE_HEIGHT, target)) #makes it so the target can never be higher than max cascade height
+    cascade.spin_to_position(cascade_motorturn(target), DEGREES, speed, PERCENT, wait = False) # doesn't wait until finished
+
 def lift_1_pinheight():
-    global lift_holding
-    lift_holding = False
-    if cascade_height() < 4 - HEIGHT_TOLERANCE: # if less than one scoring height for pin in goal raise to above goal
+    if cascade_height() < FIRST_LEVEL - HEIGHT_TOLERANCE: # if less than one scoring height for pin in goal raise to above goal
         return cascade.spin_to_position(cascade_motorturn(FIRST_LEVEL), DEGREES, 100, PERCENT, wait = False)
-    elif cascade_height() < 6.5 - HEIGHT_TOLERANCE:
+    elif cascade_height() < SECOND_LEVEL - HEIGHT_TOLERANCE:
         return cascade.spin_to_position(cascade_motorturn(SECOND_LEVEL), DEGREES, 100, PERCENT, wait = False)
     else:
         current = cascade_height()
@@ -327,19 +324,17 @@ def lift_1_pinheight():
         targetheight = FIRST_LEVEL + pinlevel * PINHEIGHT
         if targetheight > MAXCASCADE_HEIGHT:
             return #do nothing (leave this function line) its already max height
-        lift_holding = False
         cascade.spin_to_position(cascade_motorturn(targetheight), DEGREES, 100, PERCENT, wait = False)
     
-
 def lift_intake():
-    global lift_holding
-    lift_holding = False
     cascade.spin_to_position(0, DEGREES, 85, PERCENT, wait = False)
 
 controller.buttonA.pressed(lift_1_pinheight)
 controller.buttonB.pressed(lift_intake)
 
 #Enter claw code........................................................................
+Open = 0
+Close = 1
 def Claw(state, delay=250):
     """Claw(Close) closes, Claw(Open) opens. delay = ms to let the claw finish moving."""
     claw.set(state == Open)
