@@ -172,7 +172,7 @@ def angle_diff(target_deg, current_deg):               # Shortest way to turn fr
 
 KP_DIST, KP_HEAD = 8.0, 100.0 # Correction strengths!
 POSITION_TOLERANCE = 0.5 # positional tolerance in inches
-MIN_SPEED = 10
+MIN_SPEED = 12
 
 # ---------------- Drive forward / backward ----------------
 
@@ -198,11 +198,11 @@ def drive_to_target(max_speed=60, timeout=5000):
         strafe = KP_DIST * sideways_error
         turn = KP_HEAD * heading_error
 
-             speed = math.sqrt(fwd ** 2 + strafe ** 2)   # combined drive speed
-        if speed > max_speed:                       # too fast: scale down
+        speed = math.sqrt(fwd ** 2 + strafe ** 2)   # combined drive speed
+        if speed > max_speed:                       # too fast please scale down
             fwd = fwd * max_speed / speed
             strafe = strafe * max_speed / speed
-        elif  speed < MIN_SPEED:                 # too slow: scale up
+        elif  0< speed < MIN_SPEED:                 # too slow please speed up
             fwd = fwd * MIN_SPEED / speed
             strafe = strafe * MIN_SPEED / speed
         
