@@ -354,7 +354,7 @@ controller.buttonDown.pressed(claw_open)
 controller.buttonUp.pressed(claw_close)
 
 #Temp Check----------------------
-def tempcheck():
+"""def tempcheck():
     while True:
         controller.screen.clear_row(1)
         controller.screen.set_cursor(1, 1)
@@ -368,8 +368,8 @@ def tempcheck():
         controller.screen.print("FL " + str(round(fl.temperature(TemperatureUnits.FAHRENHEIT))) + "F")
         wait(500, MSEC)
 
-Thread(tempcheck)  #runs in the background I think, also anything at like 110 degrees is overheating
-#---------------------------------
+Thread(tempcheck)  #runs in the background I think, also anything at like 130 degrees is overheating
+#---------------------------------"""
 
 def autonomous():
     for m in motors:
@@ -380,9 +380,9 @@ def autonomous():
     target.y = pose.y
     target.theta = 0
     Claw(Close, 50)
-    #trigger_piston() #turns toggle twice
+    trigger_piston() #turns toggle twice
     wait(100, MSEC)
-   # trigger_piston()
+    trigger_piston()
     Cascade(Up, 3.9)
     turn_to(179)
     go_to(-14.5, 14, max_speed=30, timeout=1500)
@@ -404,20 +404,9 @@ def autonomous():
 def driver_control():
     for m in motors:
         m.set_stopping(COAST)
-    lift_holding = False
     while True:
         drive(-stick(controller.axis4), stick(controller.axis3),
               stick(controller.axis1) * TURN_SENSITIVITY)
-
-        """if controller.buttonL2.pressing() and cascade_height() > -1: #makes it so the spool doesn't go backward
-            cascade.spin(REVERSE, 85, PERCENT)
-            lift_holding = True   #holds when you let go 
-        elif controller.buttonR2.pressing():
-            cascade.spin(FORWARD, 85, PERCENT)
-            lift_holding = True  #holds when you let go 
-        elif cascade.is_done() or lift_holding:
-            cascade.stop(HOLD)  #mannequin challenge for the lift (holds the lift still)
-            lift_holding = False """
         
         wait(10, MSEC)
 
