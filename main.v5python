@@ -149,10 +149,13 @@ def clamp(value, limit):                               # Keep a number between -
     return max(-limit, min(limit, value))              # Smaller of (value, limit), then larger of that and -limit
 
 def set_drive(fwd, strafe, turn):                      # Send forward, sideways, and turning power to the X-drive
-    fl.spin(FORWARD, fwd + strafe + turn, PERCENT)     # Front-left wheel gets a blend of all three
-    fr.spin(FORWARD, fwd - strafe - turn, PERCENT)     # Front-right wheel
-    bl.spin(FORWARD, fwd - strafe + turn, PERCENT)     # Back-left wheel
-    br.spin(FORWARD, fwd + strafe - turn, PERCENT)     # Back-right wheel (same mixing as driver control)
+    powers = [fwd + strafe + turn,                    # front-left
+              fwd - strafe - turn,                    # front-right
+              fwd - strafe + turn,                    # back-left
+              fwd + strafe - turn]                    # back-right
+    peak = max(100.0, max(abs(p) for p in powers))    # biggest wheel value (but never less than 100)
+    for i in range(4):
+        motors[i].spin(FORWARD, 100.0 * powers[i] / peak, PERCENT)   # shrink all wheels by the same amount
 
 def stop_drive():                                      # Stop all four drive motors
     for m in (fl, fr, bl, br):                         # Go through each motor...

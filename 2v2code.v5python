@@ -158,10 +158,13 @@ def clamp(value, limit):                               # Keep a number between -
     return max(-limit, min(limit, value))              # Smaller of (value, limit), then larger of that and -limit
 
 def set_drive(fwd, strafe, turn):                      # Send forward, sideways, and turning power to the X-drive
-    fl.spin(FORWARD, fwd + strafe + turn, PERCENT)     # Front-left wheel gets a blend of all three
-    fr.spin(FORWARD, fwd - strafe - turn, PERCENT)     # Front-right wheel
-    bl.spin(FORWARD, fwd - strafe + turn, PERCENT)     # Back-left wheel
-    br.spin(FORWARD, fwd + strafe - turn, PERCENT)     # Back-right wheel (same mixing as driver control)
+    powers = [fwd + strafe + turn,                    # front-left
+              fwd - strafe - turn,                    # front-right
+              fwd - strafe + turn,                    # back-left
+              fwd + strafe - turn]                    # back-right
+    peak = max(100.0, max(abs(p) for p in powers))    # biggest wheel value (but never less than 100)
+    for i in range(4):
+        motors[i].spin(FORWARD, 100.0 * powers[i] / peak, PERCENT)   # shrink all wheels by the same amount
 
 def stop_drive():                                      # Stop all four drive motors
     for m in (fl, fr, bl, br):                         # Go through each motor...
@@ -171,8 +174,8 @@ def angle_diff(target_deg, current_deg):               # Shortest way to turn fr
     return (target_deg - current_deg + 180) % 360 - 180   # Wraps the answer into -180..+180 (e.g. 350 vs 10 -> -20)
 
 KP_DIST, KP_HEAD = 5.0, 100.0 # Correction strengths!
-POSITION_TOLERANCE = 0.3 # positional tolerance in inches
-MIN_SPEED = 8
+POSITION_TOLERANCE = 0.4 # positional tolerance in inches
+MIN_SPEED = 5
 
 # ---------------- Drive forward / backward ----------------
 
@@ -314,8 +317,22 @@ def lift_1_pinheight():
 def lift_intake():
     cascade.spin_to_position(0, DEGREES, 85, PERCENT, wait = False)
 
+
+def lift_up():
+    cascade.spin(FORWARD, 85, PERCENT)
+    
+def lift_down():
+    cascade.spin_to_position(0, DEGREES, 85, PERCENT, wait=False)
+
+def lift_stop():
+    cascade.stop(HOLD) 
+
 controller.buttonA.pressed(lift_1_pinheight)
 controller.buttonB.pressed(lift_intake)
+controller.buttonR2.pressed(lift_up)
+controller.buttonR2.released(lift_stop)
+controller.buttonL2.pressed(lift_down)
+controller.buttonL2.released(lift_stop)
 
 
 #Enter claw code........................................................................
@@ -363,35 +380,25 @@ def autonomous():
     target.y = pose.y
     target.theta = 0
     Claw(Close, 50)
-    trigger_piston() #turns toggle twice
+    #trigger_piston() #turns toggle twice
     wait(100, MSEC)
-    trigger_piston()
+   # trigger_piston()
     Cascade(Up, 3.9)
     turn_to(179)
-    go_to(-18.3, 12.6, max_speed=30)
+    go_to(-14.5, 14, max_speed=30, timeout=1500)
     Cascade(Down, 3.9)
+    wait(50) 
     Claw(Open, 50)
     go_to(-8,14)
-    turn_to(230)
-    go_to(-22, 35, max_speed=15)
+    turn_to(235)
+    strafe(19, max_speed=15)
     Claw(Close, 50)
     Cascade(Up, 6)
     turn_to(109)
-    go_to(-23.1, 19.1, max_speed=20)
+    go_to(-23., 20.8, max_speed=60, timeout=1500)
     Cascade(Down, 4)
+    wait(200)
     Claw(Open, 50)
-
-    """
-    go_to(-11, 38.5)
-    go_to(-15, 38.5, max_speed=20) 
-    Claw(Close, 50)
-    Cascade(Up, 6)
-    go_to(-15, 55, max_speed=100)
-    turn_to(-307)
-    go_to(-29,20, max_speed=40, timeout=2500)
-    Cascade(Down, 2)
-    Claw(Open,50)
-    """
 #-------------------------------------------
 def driver_control():
     for m in motors:
@@ -401,7 +408,7 @@ def driver_control():
         drive(-stick(controller.axis4), stick(controller.axis3),
               stick(controller.axis1) * TURN_SENSITIVITY)
 
-        if controller.buttonL2.pressing() and cascade_height() > 0: #makes it so the spool doesn't go backward
+        """if controller.buttonL2.pressing() and cascade_height() > -1: #makes it so the spool doesn't go backward
             cascade.spin(REVERSE, 85, PERCENT)
             lift_holding = True   #holds when you let go 
         elif controller.buttonR2.pressing():
@@ -409,8 +416,8 @@ def driver_control():
             lift_holding = True  #holds when you let go 
         elif cascade.is_done() or lift_holding:
             cascade.stop(HOLD)  #mannequin challenge for the lift (holds the lift still)
-            lift_holding = False
-
+            lift_holding = False """
+        
         wait(10, MSEC)
 
 def trigger_piston():
