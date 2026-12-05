@@ -399,6 +399,7 @@ def autonomous():
     Cascade(Down, 4)
     wait(200)
     Claw(Open, 50)
+    go_to (70,0)
 #-------------------------------------------
 def driver_control():
     for m in motors:
