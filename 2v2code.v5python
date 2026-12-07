@@ -385,11 +385,11 @@ def autonomous():
     trigger_piston()
     Cascade(Up, 3.9)
     turn_to(179)
-    go_to(-14.5, 14, max_speed=30, timeout=1500)
+    go_to(-17.4, 10, max_speed=30, timeout=1500)
     Cascade(Down, 3.9)
-    wait(50) 
+    wait(4000) 
     Claw(Open, 50)
-    go_to(-8,14)
+    """go_to(-8,14)
     turn_to(235)
     strafe(19, max_speed=15)
     Claw(Close, 50)
@@ -398,8 +398,19 @@ def autonomous():
     go_to(-23., 20.8, max_speed=60, timeout=1500)
     Cascade(Down, 4)
     wait(200)
-    Claw(Open, 50)
-    go_to (70,0)
+    Claw(Open, 50)"""
+
+    """strafe(-8)
+    turn_to(135)
+    go_to(-30,15)
+    Claw(Close, 50)
+    Cascade(Up,20)
+    go_to(-17,14)
+    Cascade(Down,4)
+    wait (50)
+    Claw(Open,50)
+    Cascade(Down,16)
+    go_to (0,40)"""
 #-------------------------------------------
 def driver_control():
     for m in motors:
