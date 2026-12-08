@@ -60,6 +60,7 @@ motors = [fl, fr, bl, br]
 imu = Inertial(Ports.PORT11)
 vert = Rotation(Ports.PORT17, True) #pls plug into port 17 or else change this number
 horiz = Rotation(Ports.PORT18, True) #same for this
+rclaw = Motor(Ports.PORT19, True) #RATCHET CLAW, plug this into 19 or change this
 
 WHEEL_DIAMETER_IN  = 2.75      # 2.75 for the smaller omnis
 GEAR_RATIO         = 60/36   # motor turns per wheel turn
@@ -233,7 +234,7 @@ def go_to(x, y, max_speed=60, timeout=5000):
     
 def angle_error(target, current):
     """Shortest signed error in degrees, range -180 to 180. Positive = need to turn right."""
-    return (target - current + 180) % 360 - 180
+    return (target - current + 180) % 360 - 180        
 
 def turn_to(angle, max_speed=60, min_speed=6, kp=0.8, tolerance=1.0, timeout=2):
     timer = Timer()
@@ -336,12 +337,15 @@ controller.buttonL2.released(lift_stop)
 
 
 #Enter claw code........................................................................
+
 Open = 0
 Close = 1
+
 def Claw(state, delay=250):
     """Claw(Close) closes, Claw(Open) opens. delay = ms to let the claw finish moving."""
     claw.set(state == Close)
     wait(delay, MSEC)
+
 
 def claw_close():
     claw.set(True)
@@ -349,6 +353,12 @@ def claw_close():
 
 def claw_open():
     claw.set(False)
+
+rclaw.spin(FORWARD) #this is just having the claw spin inefnitely
+
+def claw_spin(): #if we want the claw to spin upon something being true, we can use this
+    if 1 > 0:
+        rclaw.spin(FORWARD)
 
 controller.buttonDown.pressed(claw_open)
 controller.buttonUp.pressed(claw_close)
@@ -379,42 +389,44 @@ def autonomous():
     target.x = pose.x
     target.y = pose.y
     target.theta = 0
-    Claw(Close, 50)
-    trigger_piston() #turns toggle twice
-    wait(100, MSEC)
-    trigger_piston()
+    claw_spin()
     Cascade(Up, 5)
-    go_to(16, 15, max_speed=30, timeout=1500)
-    Cascade(Down, 5)
-    wait(200) 
-    Claw(Open, 50)
-    lift_intake()
-    go_to(2,13)
-    turn_to(317)
-    go_to(19.5,31.5, max_speed=20, timeout=4500)
-    Claw(Close, 50)
-    Cascade(Up, 6)
-    strafe(-4)
-    turn_to(58)
-    go_to(24, 17, max_speed=60, timeout=1500)
-    Cascade(Down, 4)
-    wait(200)
-    Claw(Open, 50)
-    strafe(-25)
-    turn_to(39)
-    lift_intake()
-    go_to(45,13, max_speed=30, timeout=3200)
-    Claw(Close, 50)
-    Cascade(Up, 12)
-    turn_to(-179)
-    go_to(20,14, max_speed=60, timeout=2000)
-    Cascade(Down,4)
-    wait(100)
-    Claw(Open,50)
-    strafe(-20)
-    turn_to(235)
-    lift_intake()
-    go_to (0,40)
+    #Claw(Close, 50)
+    #trigger_piston() #turns toggle twice
+    #wait(100, MSEC)
+    #trigger_piston()
+    #Cascade(Up, 5)
+    #go_to(16, 15, max_speed=30, timeout=1500)
+    #Cascade(Down, 5)
+    #wait(200) 
+    #Claw(Open, 50)
+    #lift_intake()
+    #go_to(2,13)
+    #turn_to(317)
+    #go_to(19.5,31.5, max_speed=20, timeout=4500)
+    #Claw(Close, 50)
+    #Cascade(Up, 6)
+    #strafe(-4)
+    #turn_to(58)
+    #go_to(24, 17, max_speed=60, timeout=1500)
+    #Cascade(Down, 4)
+    #wait(200)
+    #Claw(Open, 50)
+    #strafe(-25)
+    #turn_to(39)
+    #lift_intake()
+    #go_to(45,13, max_speed=30, timeout=3200)
+    #Claw(Close, 50)
+    #Cascade(Up, 12)
+    #turn_to(-179)
+    #go_to(20,14, max_speed=60, timeout=2000)
+    #Cascade(Down,4)
+    #wait(100)
+    #Claw(Open,50)
+    #strafe(-20)
+    #turn_to(235)
+    #lift_intake()
+    #go_to (0,40)
 #-------------------------------------------
 def driver_control():
     for m in motors:
