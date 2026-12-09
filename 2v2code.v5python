@@ -354,7 +354,7 @@ def claw_close():
 def claw_open():
     claw.set(False)
 
-rclaw.spin(FORWARD) #this is just having the claw spin inefnitely
+rclaw.spin(REVERSE) #this is just having the claw spin inefnitely
 
 def claw_spin(): #if we want the claw to spin upon something being true, we can use this
     if 1 > 0:
@@ -389,7 +389,6 @@ def autonomous():
     target.x = pose.x
     target.y = pose.y
     target.theta = 0
-    claw_spin()
     Cascade(Up, 5)
     #Claw(Close, 50)
     #trigger_piston() #turns toggle twice
