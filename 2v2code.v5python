@@ -318,11 +318,11 @@ def lift_1_pinheight():
         cascade.spin_to_position(cascade_motorturn(targetheight), DEGREES, 100, PERCENT, wait = False)
     
 def lift_intake():
-    cascade.spin_to_position(0, DEGREES, 85, PERCENT, wait = False)
+    cascade.spin_to_position(0, DEGREES, 100, PERCENT, wait = False)
 
 
 def lift_up():
-    cascade.spin(FORWARD, 85, PERCENT)
+    cascade.spin(FORWARD, 100, PERCENT)
     
 def lift_down():
     cascade.spin_to_position(0, DEGREES, 85, PERCENT, wait=False)
