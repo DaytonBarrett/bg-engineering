@@ -275,6 +275,9 @@ def turn_right_to(target, speed=60):
 
 def turn_left_to(target, speed=60):
     turn_to(target, max_speed=speed)
+    
+Cascadeinch_per_motor_revolution= 5.5   
+HEIGHT_TOLERANCE = 0.25               
 
 #This is now the cascade code part..................................................................................
 
@@ -282,7 +285,6 @@ PINHEIGHT=6.5 #Height of a pin level, like each pin goes up one pin height score
 MAXCASCADE_HEIGHT = 30.0  #highest inches cascade can go up
 FIRST_LEVEL=4 #amount needed to raise above goal
 SECOND_LEVEL=6.5 #Amount needed to place cup ontop of preload or first cup in goal
-HEIGHT_TOLERANCE = 0.25 #how manyinches leeway a level has 
 Cascadeinch_per_motor_revolution= 5.5   # inches the cascade rises per motor revolution: has to be measured
 cascade.set_stopping(HOLD)
 cascade.set_position(0, DEGREES)
@@ -354,13 +356,31 @@ def claw_close():
 def claw_open():
     claw.set(False)
 
+rclaw.set_stopping(HOLD)   # holds the pin when you let go; change to BRAKE or COAST if you prefer
 
-def claw_spin(): #if we want the claw to spin upon something being true, we can use this
-    if 1 > 0:
-        rclaw.spin(FORWARD)
+def claw_intake():          # spin forward to pull a pin in
+    rclaw.spin(FORWARD, 100, PERCENT)
 
-controller.buttonDown.pressed(claw_open)
-controller.buttonUp.pressed(claw_close)
+def claw_drop():            # spin backward to drop a pin
+    rclaw.spin(REVERSE, 100, PERCENT)
+
+def claw_stop():
+    rclaw.stop()
+
+controller.buttonL1.pressed(claw_intake)
+controller.buttonL1.released(claw_stop)
+controller.buttonY.pressed(claw_drop)
+controller.buttonY.released(claw_stop)
+
+def claw_intake_auton(time_ms=800, speed=100):   # intake for time_ms, then stop
+    rclaw.spin(FORWARD, speed, PERCENT)
+    wait(time_ms, MSEC)
+    rclaw.stop()
+
+def claw_drop_auton(time_ms=600, speed=100):     # drop for time_ms, then stop
+    rclaw.spin(REVERSE, speed, PERCENT)
+    wait(time_ms, MSEC)
+    rclaw.stop()
 
 #Temp Check----------------------
 """def tempcheck():
