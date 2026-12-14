@@ -32,7 +32,7 @@ def play_vexcode_sound(sound_name):
 # add a small delay to make sure we don't print in the middle of the REPL header
 wait(200, MSEC)
 # clear the console to make sure we don't have the REPL in the console
-print("\033[2J")
+print("\033[2J]")
 
 #endregion VEXcode Generated Robot Configuration
 # X-Drive | VEX V5 Python | omni wheels, blue 600 RPM cartridges, 36:60 reduction
@@ -56,8 +56,12 @@ fr = Motor(Ports.PORT2, GearSetting.RATIO_6_1, False)
 bl = Motor(Ports.PORT3, GearSetting.RATIO_6_1, True)
 br = Motor(Ports.PORT4, GearSetting.RATIO_6_1, False)
 motors = [fl, fr, bl, br]
-
+                                                   #imu stuff
 imu = Inertial(Ports.PORT11)
+imu_scale = 3600/3640  #Real degrees vs imu degrees
+def heading_deg(): #real heading in real life, real 
+    return (imu.rotation(DEGREES) * imu_scale) % 360
+
 vert = Rotation(Ports.PORT17, True) #pls plug into port 17 or else change this number
 horiz = Rotation(Ports.PORT18, True) #same for this
 rclaw = Motor(Ports.PORT19, True) #RATCHET CLAW, plug this into 19 or change this
@@ -83,19 +87,20 @@ class Pose: #stores position in this class so it can update and we know exactly 
 pose = Pose()
 target = Pose() 
 
+
 #---- The Odomotetry Loop: this is where the magic happens ---- (and yes I am using 4 dashes in spite of tyler & brett)
 
 def odom_loop():                    #function runs forever in the background
     prev_v = vert.position(TURNS) * IN_PER_TURN     #starting distance of vertical wheel (in inches)
     prev_h = horiz.position(TURNS) * IN_PER_TURN    #same thing but for horizontal (inches)
-    prev_t = math.radians(imu.rotation(DEGREES))    #starting heading
+    prev_t = math.radians(imu.rotation(DEGREES) * imu_scale)    #starting heading
 
     while True:     #this is going like 100 times per second btw
 
     # ---- Read Sensors ---- (hahah I used the 4 dashes again with proper capitlization and you can't stop me >:)
         v = vert.position(TURNS) * IN_PER_TURN      #total inches rolled so far vertical
         h = horiz.position(TURNS) * IN_PER_TURN     #total inches rolled so far horizontal
-        t = math.radians(imu.rotation(DEGREES)) #same ting but for heading
+        t = math.radians(imu.rotation(DEGREES) * imu_scale) #same ting but for heading
 
     # ---- How much did it change (hint, not enough) ---- (hahah try and stop me im using 4 dashes you cant cuz im evil)
         dv, dh, dt = v - prev_v, h - prev_h, t - prev_t    #changes in vertical wheel. also look at me im flexing my calc knowledge on yall
@@ -137,7 +142,7 @@ def screenprintloop():
         brain.screen.set_cursor(1, 1)
         brain.screen.print("X: %.1f Y: %.1f H: %.1f" %
                             (pose.x, pose.y,
-                            imu.heading(DEGREES)))
+                            heading_deg()))
         wait(100, MSEC)
 
 Thread(screenprintloop) #starts running screenprintloop in background
@@ -242,7 +247,7 @@ def turn_to(angle, max_speed=60, min_speed=6, kp=0.8, tolerance=1.0, timeout=2):
     settled = 0
 
     while timer.time(SECONDS) < timeout:
-        error = angle_error(angle, imu.heading(DEGREES))
+        error = angle_error(angle, heading_deg())
 
         if abs(error) <= tolerance:
             settled += .5
@@ -356,12 +361,12 @@ def claw_close():
 def claw_open():
     claw.set(False)
 
-rclaw.set_stopping(HOLD)   # holds the pin when you let go; change to BRAKE or COAST if you prefer
+rclaw.set_stopping(HOLD)     # holds the pin when you let go; change to BRAKE or COAST if you prefer
 
-def claw_intake():          # spin forward to pull a pin in
+def claw_intake():           # spin forward to pull a pin in
     rclaw.spin(FORWARD, 100, PERCENT)
 
-def claw_drop():            # spin backward to drop a pin
+def claw_drop():             # spin backward to drop a pin
     rclaw.spin(REVERSE, 100, PERCENT)
 
 def claw_stop():
@@ -409,42 +414,43 @@ def autonomous():
     target.y = pose.y
     target.theta = 0
     Cascade(Up, 5)
-    #Claw(Close, 50)
-    #trigger_piston() #turns toggle twice
-    #wait(100, MSEC)
-    #trigger_piston()
-    #Cascade(Up, 5)
-    #go_to(16, 15, max_speed=30, timeout=1500)
-    #Cascade(Down, 5)
-    #wait(200) 
-    #Claw(Open, 50)
-    #lift_intake()
-    #go_to(2,13)
-    #turn_to(317)
-    #go_to(19.5,31.5, max_speed=20, timeout=4500)
-    #Claw(Close, 50)
-    #Cascade(Up, 6)
-    #strafe(-4)
-    #turn_to(58)
-    #go_to(24, 17, max_speed=60, timeout=1500)
-    #Cascade(Down, 4)
-    #wait(200)
-    #Claw(Open, 50)
-    #strafe(-25)
-    #turn_to(39)
-    #lift_intake()
-    #go_to(45,13, max_speed=30, timeout=3200)
-    #Claw(Close, 50)
-    #Cascade(Up, 12)
-    #turn_to(-179)
-    #go_to(20,14, max_speed=60, timeout=2000)
-    #Cascade(Down,4)
-    #wait(100)
-    #Claw(Open,50)
-    #strafe(-20)
-    #turn_to(235)
-    #lift_intake()
-    #go_to (0,40)
+    
+    trigger_piston() #turns toggle twice
+    wait(100, MSEC)
+    claw_intake_auton(50)
+    trigger_piston()
+    Cascade(Up, 5)
+    go_to(16, 15, max_speed=30, timeout=1500)
+    Cascade(Down, 5)
+    wait(200) 
+    claw_drop_auton(50)
+    lift_intake()
+    go_to(2,13)
+    turn_to(317)
+    go_to(19.5,31.5, max_speed=20, timeout=4500)
+    claw_intake_auton(50)
+    Cascade(Up, 6)
+    strafe(-4)
+    turn_to(58)
+    go_to(24, 17, max_speed=60, timeout=1500)
+    Cascade(Down, 4)
+    wait(200)
+    claw_drop_auton(50)
+    strafe(-25)
+    turn_to(39)
+    lift_intake()
+    go_to(45,13, max_speed=30, timeout=3200)
+    claw_intake_auton(50)
+    Cascade(Up, 12)
+    turn_to(-179)
+    go_to(20,14, max_speed=60, timeout=2000)
+    Cascade(Down,4)
+    wait(100)
+    claw_drop_auton(50)
+    strafe(-20)
+    turn_to(235)
+    lift_intake()
+    go_to (0,40)
 #-------------------------------------------
 def driver_control():
     for m in motors:
