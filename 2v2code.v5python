@@ -32,7 +32,7 @@ def play_vexcode_sound(sound_name):
 # add a small delay to make sure we don't print in the middle of the REPL header
 wait(200, MSEC)
 # clear the console to make sure we don't have the REPL in the console
-print("\033[2J]")
+print("\033[2J")
 
 #endregion VEXcode Generated Robot Configuration
 # X-Drive | VEX V5 Python | omni wheels, blue 600 RPM cartridges, 36:60 reduction
@@ -56,15 +56,13 @@ fr = Motor(Ports.PORT2, GearSetting.RATIO_6_1, False)
 bl = Motor(Ports.PORT3, GearSetting.RATIO_6_1, True)
 br = Motor(Ports.PORT4, GearSetting.RATIO_6_1, False)
 motors = [fl, fr, bl, br]
-                                                   #imu stuff
-imu = Inertial(Ports.PORT11)
-imu_scale = 3600/3640  #Real degrees vs imu degrees
-def heading_deg(): #real heading in real life, real 
-    return (imu.rotation(DEGREES) * imu_scale) % 360
 
+Pin_Distance = Distance(Ports.Port12) #Intiliazes distance sensor port 12
+Auto_Grab_Off = False #Grabbing is turned off so that we can release the pin from the claw to score
+
+imu = Inertial(Ports.PORT11)
 vert = Rotation(Ports.PORT17, True) #pls plug into port 17 or else change this number
 horiz = Rotation(Ports.PORT18, True) #same for this
-rclaw = Motor(Ports.PORT19, True) #RATCHET CLAW, plug this into 19 or change this
 
 WHEEL_DIAMETER_IN  = 2.75      # 2.75 for the smaller omnis
 GEAR_RATIO         = 60/36   # motor turns per wheel turn
@@ -87,20 +85,19 @@ class Pose: #stores position in this class so it can update and we know exactly 
 pose = Pose()
 target = Pose() 
 
-
 #---- The Odomotetry Loop: this is where the magic happens ---- (and yes I am using 4 dashes in spite of tyler & brett)
 
 def odom_loop():                    #function runs forever in the background
     prev_v = vert.position(TURNS) * IN_PER_TURN     #starting distance of vertical wheel (in inches)
     prev_h = horiz.position(TURNS) * IN_PER_TURN    #same thing but for horizontal (inches)
-    prev_t = math.radians(imu.rotation(DEGREES) * imu_scale)    #starting heading
+    prev_t = math.radians(imu.rotation(DEGREES))    #starting heading
 
     while True:     #this is going like 100 times per second btw
 
     # ---- Read Sensors ---- (hahah I used the 4 dashes again with proper capitlization and you can't stop me >:)
         v = vert.position(TURNS) * IN_PER_TURN      #total inches rolled so far vertical
         h = horiz.position(TURNS) * IN_PER_TURN     #total inches rolled so far horizontal
-        t = math.radians(imu.rotation(DEGREES) * imu_scale) #same ting but for heading
+        t = math.radians(imu.rotation(DEGREES)) #same ting but for heading
 
     # ---- How much did it change (hint, not enough) ---- (hahah try and stop me im using 4 dashes you cant cuz im evil)
         dv, dh, dt = v - prev_v, h - prev_h, t - prev_t    #changes in vertical wheel. also look at me im flexing my calc knowledge on yall
@@ -142,8 +139,11 @@ def screenprintloop():
         brain.screen.set_cursor(1, 1)
         brain.screen.print("X: %.1f Y: %.1f H: %.1f" %
                             (pose.x, pose.y,
-                            heading_deg()))
-        wait(100, MSEC)
+                            imu.heading(DEGREES)))
+        brain.screen.print("Dist: %d mm  %s" %
+                            (claw_distance.object_distance(MM),
+                             "{Patience is a Virtue}" if grab_paused else "Locked and Loaded"))
+        wait(400, MSEC)
 
 Thread(screenprintloop) #starts running screenprintloop in background
 
@@ -239,7 +239,7 @@ def go_to(x, y, max_speed=60, timeout=5000):
     
 def angle_error(target, current):
     """Shortest signed error in degrees, range -180 to 180. Positive = need to turn right."""
-    return (target - current + 180) % 360 - 180        
+    return (target - current + 180) % 360 - 180
 
 def turn_to(angle, max_speed=60, min_speed=6, kp=0.8, tolerance=1.0, timeout=2):
     timer = Timer()
@@ -247,7 +247,7 @@ def turn_to(angle, max_speed=60, min_speed=6, kp=0.8, tolerance=1.0, timeout=2):
     settled = 0
 
     while timer.time(SECONDS) < timeout:
-        error = angle_error(angle, heading_deg())
+        error = angle_error(angle, imu.heading(DEGREES))
 
         if abs(error) <= tolerance:
             settled += .5
@@ -280,9 +280,6 @@ def turn_right_to(target, speed=60):
 
 def turn_left_to(target, speed=60):
     turn_to(target, max_speed=speed)
-    
-Cascadeinch_per_motor_revolution= 5.5   
-HEIGHT_TOLERANCE = 0.25               
 
 #This is now the cascade code part..................................................................................
 
@@ -290,6 +287,7 @@ PINHEIGHT=6.5 #Height of a pin level, like each pin goes up one pin height score
 MAXCASCADE_HEIGHT = 30.0  #highest inches cascade can go up
 FIRST_LEVEL=4 #amount needed to raise above goal
 SECOND_LEVEL=6.5 #Amount needed to place cup ontop of preload or first cup in goal
+HEIGHT_TOLERANCE = 0.25 #how manyinches leeway a level has 
 Cascadeinch_per_motor_revolution= 5.5   # inches the cascade rises per motor revolution: has to be measured
 cascade.set_stopping(HOLD)
 cascade.set_position(0, DEGREES)
@@ -323,11 +321,11 @@ def lift_1_pinheight():
         cascade.spin_to_position(cascade_motorturn(targetheight), DEGREES, 100, PERCENT, wait = False)
     
 def lift_intake():
-    cascade.spin_to_position(0, DEGREES, 100, PERCENT, wait = False)
+    cascade.spin_to_position(0, DEGREES, 85, PERCENT, wait = False)
 
 
 def lift_up():
-    cascade.spin(FORWARD, 100, PERCENT)
+    cascade.spin(FORWARD, 85, PERCENT)
     
 def lift_down():
     cascade.spin_to_position(0, DEGREES, 85, PERCENT, wait=False)
@@ -345,47 +343,41 @@ controller.buttonL2.released(lift_stop)
 
 #Enter claw code........................................................................
 
+Grab_Pin_Distance = 100 mm #How far away the pin is from sesnor to grab pin this is a guess for right now
+No_Pin_Distance = 400 mm #Anything past this distance there is no pin in sight going to be used for driving towards a pin when paired with vision sensor
 Open = 0
 Close = 1
+
 
 def Claw(state, delay=250):
     """Claw(Close) closes, Claw(Open) opens. delay = ms to let the claw finish moving."""
     claw.set(state == Close)
     wait(delay, MSEC)
 
-
 def claw_close():
     claw.set(True)
 
-
 def claw_open():
+    global Auto_Grab_Off
     claw.set(False)
+    Auto_Grab_Off = True
 
-rclaw.set_stopping(HOLD)     # holds the pin when you let go; change to BRAKE or COAST if you prefer
+controller.buttonDown.pressed(claw_open)
+controller.buttonUp.pressed(claw_close)
 
-def claw_intake():           # spin forward to pull a pin in
-    rclaw.spin(FORWARD, 100, PERCENT)
+def Auto_Grab ():
+    global Auto_Grab_Off
+    while True:
+        dist= Pin_Distance.object_distance(MM)
+        if Auto_Grab_Off:
+            if dist > No_Pin_Distance
+                Auto_Grab_Off = False #Pin left claw leave turn auto back on
+        elif dist < Grab_Pin_Distance
+            claw.set(True)
+        wait (20 MSEC)
 
-def claw_drop():             # spin backward to drop a pin
-    rclaw.spin(REVERSE, 100, PERCENT)
+Thread(Auto_Grab)
 
-def claw_stop():
-    rclaw.stop()
-
-controller.buttonL1.pressed(claw_intake)
-controller.buttonL1.released(claw_stop)
-controller.buttonY.pressed(claw_drop)
-controller.buttonY.released(claw_stop)
-
-def claw_intake_auton(time_ms=800, speed=100):   # intake for time_ms, then stop
-    rclaw.spin(FORWARD, speed, PERCENT)
-    wait(time_ms, MSEC)
-    rclaw.stop()
-
-def claw_drop_auton(time_ms=600, speed=100):     # drop for time_ms, then stop
-    rclaw.spin(REVERSE, speed, PERCENT)
-    wait(time_ms, MSEC)
-    rclaw.stop()
 
 #Temp Check----------------------
 """def tempcheck():
@@ -413,40 +405,38 @@ def autonomous():
     target.x = pose.x
     target.y = pose.y
     target.theta = 0
-    Cascade(Up, 5)
-    
+    Claw(Close, 50)
     trigger_piston() #turns toggle twice
     wait(100, MSEC)
-    claw_intake_auton(50)
     trigger_piston()
     Cascade(Up, 5)
     go_to(16, 15, max_speed=30, timeout=1500)
     Cascade(Down, 5)
     wait(200) 
-    claw_drop_auton(50)
+    Claw(Open, 50)
     lift_intake()
     go_to(2,13)
     turn_to(317)
     go_to(19.5,31.5, max_speed=20, timeout=4500)
-    claw_intake_auton(50)
+    Claw(Close, 50)
     Cascade(Up, 6)
     strafe(-4)
     turn_to(58)
     go_to(24, 17, max_speed=60, timeout=1500)
     Cascade(Down, 4)
     wait(200)
-    claw_drop_auton(50)
+    Claw(Open, 50)
     strafe(-25)
     turn_to(39)
     lift_intake()
     go_to(45,13, max_speed=30, timeout=3200)
-    claw_intake_auton(50)
+    Claw(Close, 50)
     Cascade(Up, 12)
     turn_to(-179)
     go_to(20,14, max_speed=60, timeout=2000)
     Cascade(Down,4)
     wait(100)
-    claw_drop_auton(50)
+    Claw(Open,50)
     strafe(-20)
     turn_to(235)
     lift_intake()
