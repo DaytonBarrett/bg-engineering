@@ -7,6 +7,17 @@ import math
 brain=Brain()
 
 # Robot configuration code
+# AI Classification Competition Element IDs - Override
+class GameElementsOverride:
+    RED_BLUE_PIN = 0
+    BLUE_YELLOW_PIN = 1
+    RED_YELLOW_PIN = 2
+    YELLOW_PIN = 3
+    CUP = 4
+Pin_Distance = Distance(Ports.PORT7)
+# AI Vision Color Descriptions
+# AI Vision Code Descriptions
+AIVision = AiVision(Ports.PORT8, AiVision.ALL_TAGS, AiVision.ALL_AIOBJS)
 
 
 # wait for rotation sensor to fully initialize
@@ -57,10 +68,10 @@ bl = Motor(Ports.PORT3, GearSetting.RATIO_6_1, True)
 br = Motor(Ports.PORT4, GearSetting.RATIO_6_1, False)
 motors = [fl, fr, bl, br]
 
-Pin_Distance = Distance(Ports.Port12) #Intiliazes distance sensor port 12
+
 Auto_Grab_Off = False #Grabbing is turned off so that we can release the pin from the claw to score
 
-Vision = AiVision(Ports.PORT12, AiVision.ALL_AIOBJS)   # change 12 to your real port
+
 
 
 imu = Inertial(Ports.PORT11)
@@ -136,25 +147,7 @@ def stick(axis):
 
 #GUYS WE ARE ADDING A DEBUG DISPLAY IDK HOW WE DIDNT THINK OF THIS SOONER
 
-brain.screen.clear_screen()
-def screenprintloop():
-    while True:
-        brain.screen.set_cursor(1, 1)
-        brain.screen.print("X: %.1f Y: %.1f H: %.1f" %
-                            (pose.x, pose.y,
-                            imu.heading(DEGREES)))
-        brain.screen.print("Dist: %d mm  %s" %
-                            (claw_distance.object_distance(MM),
-                             "{Patience is a Virtue}" if grab_paused else "Locked and Loaded"))
-        brain.screen.set_cursor(3, 1)
-        brain.screen.clear_line(3)
-        if pin_seen:
-            brain.screen.print("Pin: Seen  x=%d  size=%d" % (pin_x, pin_size))
-        else:
-            brain.screen.print("Pin: Nope")
-        wait(400, MSEC)
 
-Thread(screenprintloop) #starts running screenprintloop in background
 
 def drive(forward, strafe, turn):
     powers = [forward + strafe + turn, forward - strafe - turn,
@@ -352,8 +345,8 @@ controller.buttonL2.released(lift_stop)
 
 #Enter claw code........................................................................
 
-Grab_Pin_Distance = 100 mm #How far away the pin is from sesnor to grab pin this is a guess for right now
-No_Pin_Distance = 400 mm #Anything past this distance there is no pin in sight going to be used for driving towards a pin when paired with vision sensor
+Grab_Pin_Distance = 100  #How far away the pin is from sesnor to grab pin this is a guess for right now
+No_Pin_Distance = 400  #Anything past this distance there is no pin in sight going to be used for driving towards a pin when paired with vision sensor
 Open = 0
 Close = 1
 
@@ -379,11 +372,11 @@ def Auto_Grab ():
     while True:
         dist= Pin_Distance.object_distance(MM)
         if Auto_Grab_Off:
-            if dist > No_Pin_Distance
+            if dist > No_Pin_Distance:
                 Auto_Grab_Off = False #Pin left claw leave turn auto back on
-        elif dist < PIN_GRAB_DIST and pin_seen_recently():
+        elif dist < Grab_Pin_Distance and pin_seen_recently():
             claw.set(True)
-        wait (20 MSEC)
+        wait (20, MSEC),
 
 Thread(Auto_Grab)
 
@@ -406,28 +399,57 @@ def vision_loop():
     while True:
         best = None     #Best potential, ayo, object
         best_area = 0   #Area of the object takes up on the screen Width x height used to detect how close an object is bigger area means closer, it's hard with cup as cup is bigger than a pin
-        for obj in ai_vision.take_snapshot(AiVision.ALL_AIOBJS):
-        if obj.exists and obj.id in WANTED_PINS:
-            area = obj.width * obj.height
+        for obj in AIVision.take_snapshot(AiVision.ALL_AIOBJS):
+            if obj.exists and obj.id in WANTED_PINS:
+                area = obj.width * obj.height
                 if area > best_area:
                     best = obj
                     best_area = area
 
-        if best is not None:
-            pin_seen = True
-            pin_x = best.centerX  #where horrizitonally it is on the screen
-            pin_size = best_area  #pin size
-            pin_last_seen_ms = brain.timer.time(MSEC) #what time it saw it 
+            if best is not None:
+                pin_seen = True
+                pin_x = best.centerX  #where horrizitonally it is on the screen
+                pin_size = best_area  #pin size
+                pin_last_seen_ms = brain.timer.time(MSEC) #what time it saw it 
         else:
             pin_seen = False
 
-             wait(50, MSEC)
+            wait(50, MSEC)
 
-thread (vision_loop)
+Thread(vision_loop)
 
 def pin_seen_recently(ms=500):
     return brain.timer.time(MSEC) - pin_last_seen_ms < ms #how long ago it seen a pin/cup
 
+
+
+
+#-------------------------------------------
+
+brain.screen.clear_screen()
+def screenprintloop():
+    while True:
+        brain.screen.set_cursor(1, 1)
+        brain.screen.print("X: %.1f Y: %.1f H: %.1f" %
+                            (pose.x, pose.y,
+                            imu.heading(DEGREES)))
+        brain.screen.set_cursor(2, 1)
+        brain.screen.clear_line(2)
+        brain.screen.print("Dist: %d mm  %s" %
+                            (Pin_Distance.object_distance(MM),
+                             "{Patience is a Virtue}" if Auto_Grab_Off else "Locked and Loaded"))
+        brain.screen.set_cursor(3, 1)
+        brain.screen.clear_line(3)
+        if pin_seen_recently:
+            brain.screen.print("Pin: Seen  x=%d  size=%d" % (pin_x, pin_size))
+        else:
+            brain.screen.print("Pin: Nope")
+        wait(400, MSEC)
+
+Thread(screenprintloop) #starts running screenprintloop in background
+
+
+#-----------------------------
 
 
 
